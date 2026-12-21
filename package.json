@@ -1,0 +1,37 @@
+{
+  "name": "lapis-convex-sync",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/copy-device.mjs && vite",
+    "dev:backend": "convex dev",
+    "build": "node scripts/copy-device.mjs && tsc -b && vite build",
+    "typecheck": "tsc -b && tsc -p convex --noEmit",
+    "lint": "oxlint",
+    "preview": "vite preview",
+    "upload:dev": "npx @convex-dev/static-hosting upload --build",
+    "deploy": "npx convex deploy -y && npx @convex-dev/static-hosting upload --build --prod",
+    "test:e2e": "node scripts/e2e.mjs"
+  },
+  "dependencies": {
+    "@convex-dev/auth": "^2.1.0",
+    "@convex-dev/static-hosting": "^0.2.2",
+    "convex": "^1.52.0",
+    "lucide-react": "^1.94.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.8"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "oxlint": "^1.97.0",
+    "typescript": "~7.0.2",
+    "vite": "^8.4.3"
+  },
+  "description": "Forkable Lapis One backup and sync app on Convex",
+  "license": "MIT"
+}

@@ -1,0 +1,8 @@
+[Unit]
+Description=Report Lapis disk usage when due or requested
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -B %h/projects/lapis-sync/scripts/checkin.py
+NoNewPrivileges=true
+TimeoutStartSec=50

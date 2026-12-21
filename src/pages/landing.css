@@ -1,0 +1,91 @@
+@font-face {
+  font-family: VT323;
+  src: url("/landing/vt323.woff2") format("woff2");
+  font-display: swap;
+}
+
+.landing {
+  --orange: #ff822f;
+  display: grid;
+  grid-template-columns: 32% 32%;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 100dvh;
+  padding: 24px 5vw;
+  background: #101010 url("/landing/lapis-one.webp") center / cover no-repeat;
+  color: #fff;
+  font-size: 16px;
+}
+.landing h1 {
+  color: inherit;
+  font: 400 clamp(2.5rem, 7.3vw, 9rem)/0.92 VT323, monospace;
+  letter-spacing: -0.025em;
+  overflow-wrap: normal;
+  text-shadow: 0 2px 8px #10101080;
+}
+.landing h1 span { color: var(--orange); }
+.landing p {
+  margin: 16px 0 0;
+  line-height: 1.4;
+  text-wrap: balance;
+  text-shadow: 0 1px 4px #101010;
+}
+.landing-access {
+  justify-self: end;
+  text-align: right;
+}
+.landing-access p {
+  margin-left: auto;
+  max-width: 32ch;
+  color: #e7e4df;
+  font-size: 14px;
+}
+.landing-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px clamp(16px, 2vw, 36px);
+}
+.landing a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 48px;
+  color: inherit;
+  font: 400 1.5rem/1 VT323, monospace;
+  text-underline-offset: 4px;
+}
+.landing a:focus-visible { outline-color: #fff; outline-offset: 4px; }
+.landing .landing-login {
+  padding: 0 18px;
+  background: var(--orange);
+  color: #101010;
+}
+.landing-login:hover { background: #fff; text-decoration: none; }
+
+/* The desktop photo crops in from the sides on squarer screens. */
+@media (max-aspect-ratio: 7/5) {
+  .landing { grid-template-columns: 26% 26%; padding-inline: 3vw; }
+  .landing h1 { font-size: 6.2vw; }
+}
+
+/* Keep the display and the light on the front clear of the text. */
+@media (orientation: portrait), (max-aspect-ratio: 11/10) and (min-height: 480px) {
+  .landing {
+    grid-template-columns: 100%;
+    grid-template-rows: 32fr 36fr 32fr;
+    padding: 0 16px;
+    background-image: url("/landing/lapis-one-portrait.webp");
+    background-size: max(100%, 87dvh) auto;
+    text-align: center;
+  }
+  .landing h1 { font-size: min(18vw, 11dvh, 6rem); }
+  .landing p { margin: 12px auto 0; max-width: 30ch; }
+  .landing-access { grid-row: 3; justify-self: center; text-align: center; }
+  .landing-links { justify-content: center; }
+}
+@media (max-width: 360px), (max-width: 760px) and (orientation: landscape) {
+  .landing a { font-size: 1.25rem; }
+  .landing .landing-login { padding: 0 12px; }
+}

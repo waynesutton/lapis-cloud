@@ -1,0 +1,162 @@
+// Dev end-to-end check for the backend and the device HTTP API.
+// Usage: E2E_EMAIL=... E2E_PASSWORD=... node scripts/e2e.mjs
+// E2E_EMAIL must be in the dev deployment's ALLOWED_EMAILS. Never run against prod.
+import { ConvexHttpClient } from "convex/browser";
+import { readFileSync } from "node:fs";
+import { createHash, randomUUID } from "node:crypto";
+
+const envFile = Object.fromEntries(
+  readFileSync(".env.local", "utf8")
+    .split("\n")
+    .filter((l) => l.includes("=") && !l.startsWith("#"))
+    .map((l) => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1).replace(/\s+#.*$/, "")]),
+);
+const CLOUD = envFile.VITE_CONVEX_URL;
+const SITE = envFile.VITE_CONVEX_SITE_URL;
+const API = `${SITE}/api`;
+const email = process.env.E2E_EMAIL;
+const password = process.env.E2E_PASSWORD;
+const setupCode = process.env.E2E_SETUP_CODE;
+if (!email || !password) throw new Error("Set E2E_EMAIL and E2E_PASSWORD");
+if (!CLOUD.includes(".convex.cloud") || envFile.CONVEX_DEPLOYMENT?.startsWith("prod:")) throw new Error("dev only");
+
+let failures = 0;
+function check(name, cond, extra = "") {
+  console.log(`${cond ? "PASS" : "FAIL"}  ${name}${extra ? `  (${extra})` : ""}`);
+  if (!cond) failures++;
+}
+
+const client = new ConvexHttpClient(CLOUD);
+const fn = (name) => name; // string function refs work with ConvexHttpClient
+
+// 1. Non-allowlisted sign-up is rejected.
+const denied = await client.mutation("access:signUp", { setupCode, username: "not-allowed@example.com", password });
+check("non-allowlisted sign-up rejected", denied.status === "error" && denied.userError.error === "NOT_ALLOWED");
+
+// 2. Raw sign-up without a ticket fails.
+let rawFailed = false;
+try {
+  const r = await client.mutation("auth:signUpUnchecked", { username: "bypass@example.com", password });
+  rawFailed = r.status !== "complete";
+} catch {
+  rawFailed = true;
+}
+check("direct raw sign-up blocked", rawFailed);
+
+// 3. Allowlisted sign-up or sign-in.
+let res = await client.mutation("access:signUp", { setupCode, username: email, password });
+if (res.status !== "complete") {
+  res = await client.mutation("auth:signInWithUsernamePassword", { username: email.toLowerCase(), password });
+}
+check("allowlisted sign-in", res.status === "complete", res.status !== "complete" ? JSON.stringify(res.userError) : "");
+client.setAuth(res.tokens.accessToken);
+
+// 4. Signed-out client gets nothing.
+const anon = new ConvexHttpClient(CLOUD);
+let anonBlocked = false;
+try {
+  await anon.query("dashboard:stats", {});
+} catch {
+  anonBlocked = true;
+}
+check("signed-out query blocked", anonBlocked);
+check("me returns email", (await client.query("access:me", {}))?.email === email.toLowerCase());
+
+// 5. Device + token.
+const slug = `e2e-${Date.now().toString(36)}`;
+const dev = await client.mutation(fn("devices:create"), { name: `E2E ${slug}`, slug, platform: "test" });
+check("device created with one-time token", dev.token.startsWith("lps_") && dev.token.length > 40);
+const listed = await client.query("devices:list", {});
+check("token hash never sent to browser", !JSON.stringify(listed).includes("tokenHash"));
+
+const auth = { Authorization: `Bearer ${dev.token}`, "Content-Type": "application/json" };
+const post = (path, body, headers = auth) =>
+  fetch(`${API}${path}`, { method: "POST", headers, body: JSON.stringify(body) }).then(async (r) => ({ status: r.status, body: await r.json() }));
+
+check("health", (await fetch(`${API}/health`).then((r) => r.json())).ok === true);
+
+// 6. Bad token.
+const bad = await post("/sync/ingest", { schemaVersion: 1, batchId: "x", sessions: [], messages: [] }, { ...auth, Authorization: `Bearer ${randomUUID()}` });
+check("bad token 401", bad.status === 401);
+
+// 7. Chat ingest + idempotency.
+const now = Date.now();
+const batch = {
+  schemaVersion: 1,
+  batchId: `b-${slug}`,
+  sessions: [{ id: "s1", title: "Unicode test ✓ café", cwd: "/home/u/projects/workspace-7", archived: 0, created_at: now - 5000, updated_at: now }],
+  messages: [
+    { id: "m1", session_id: "s1", seq: 1, role: "user", text: "hello zebra-quartz\nline 2 ✓", created_at: now - 4000 },
+    { id: "m2", session_id: "s1", seq: 2, role: "assistant", text: "reply with emoji 🎉", created_at: now - 3000 },
+  ],
+};
+const ing1 = await post("/sync/ingest", batch);
+check("ingest ok", ing1.status === 200 && ing1.body.accepted.inserted === 2, JSON.stringify(ing1.body));
+const ing2 = await post("/sync/ingest", batch);
+check("duplicate batchId is a no-op", ing2.status === 200 && ing2.body.duplicate === true);
+const ing3 = await post("/sync/ingest", { ...batch, batchId: `b2-${slug}` });
+check("same messages new batchId: no duplicates", ing3.body.accepted.inserted === 0 && ing3.body.accepted.unchanged === 2);
+
+const tooMany = await post("/sync/ingest", { schemaVersion: 1, batchId: "big", sessions: [], messages: Array.from({ length: 201 }, (_, i) => ({ session_id: "s1", seq: i, role: "user", text: "x", created_at: now })) });
+check("over 200 messages rejected 422", tooMany.status === 422);
+const huge = await fetch(`${API}/sync/ingest`, { method: "POST", headers: auth, body: "x".repeat(2 * 1024 * 1024 + 10) });
+check("over 2 MB rejected 413", huge.status === 413);
+
+// 8. Snapshots, connectors, tasks.
+const snap = await post("/sync/snapshots", { batchId: `snap-${slug}`, snapshots: [{ kind: "settings", schemaVersion: 1, capturedAt: now, data: { model: "x", voice: { key: "[REDACTED]" } }, redactedFields: ["voice.key"] }] });
+check("snapshot stored", snap.status === 200 && snap.body.accepted.stored === 1, JSON.stringify(snap.body));
+const badKind = await post("/sync/snapshots", { batchId: "bk", snapshots: [{ kind: "secrets", capturedAt: now, data: {} }] });
+check("bad snapshot kind 422", badKind.status === 422);
+const conn = await post("/sync/connectors", { batchId: `c-${slug}`, connectors: [{ provider: "github", connected: true, accountLabel: "octo", services: ["repos"], status: "ok" }] });
+check("connectors stored", conn.status === 200);
+const tasks = await post("/sync/tasks", { batchId: `t-${slug}`, replaceAll: true, tasks: [{ externalId: "t1", name: "Sync", schedule: "*/30 * * * *", tz: "UTC", enabled: true, message: "[[LAPIS_SYNC_INTERNAL]]" }] });
+check("tasks stored", tasks.status === 200);
+
+// 9. Files: check, upload, commit, dedupe, traversal.
+const bytes = Buffer.from(`file body ${slug}\n`);
+const sha = createHash("sha256").update(bytes).digest("hex");
+const run = await post("/sync/runs/start", { kind: "files" });
+const up = await post("/sync/files/upload-url", { size: bytes.length });
+const stored = await fetch(up.body.uploadUrl, { method: "POST", headers: { "Content-Type": "text/plain" }, body: bytes }).then((r) => r.json());
+const commit = await post("/sync/files/commit", { batchId: `f-${slug}`, runId: run.body.runId, files: [{ path: "workspace-7/notes/readme.md", name: "readme.md", mime: "text/plain", size: bytes.length, sha256: sha, storageId: stored.storageId, kind: "workspace", workspace: "workspace-7", capturedAt: now }] });
+check("file committed", commit.status === 200 && commit.body.accepted.stored === 1, JSON.stringify(commit.body));
+const known = await post("/sync/files/check", { sha256s: [sha, "0".repeat(64)] });
+check("sha check knows uploaded file", known.body.known.length === 1 && known.body.known[0] === sha);
+const up2 = await post("/sync/files/upload-url", {});
+const stored2 = await fetch(up2.body.uploadUrl, { method: "POST", body: bytes }).then((r) => r.json());
+const trav = await post("/sync/files/commit", { batchId: `tr-${slug}`, files: [{ path: "../etc/passwd", sha256: sha, storageId: stored2.storageId, kind: "workspace", size: 1 }] });
+check("path traversal rejected", trav.status === 422);
+const abs = await post("/sync/files/commit", { batchId: `ab-${slug}`, files: [{ path: "/etc/passwd", sha256: sha, storageId: stored2.storageId, kind: "workspace", size: 1 }] });
+check("absolute path rejected", abs.status === 422);
+await post("/sync/runs/finish", { runId: run.body.runId, status: "ok", skipped: [{ path: "workspace-7/.env", reason: "secret" }] });
+
+// 10. Restore endpoints.
+const man = await fetch(`${API}/sync/restore/files?device=${slug}`, { headers: auth }).then((r) => r.json());
+check("restore manifest lists file", man.files?.length === 1);
+const dl = await fetch(`${API}/sync/restore/file?id=${man.files[0].id}`, { headers: auth });
+const dlBytes = Buffer.from(await dl.arrayBuffer());
+check("restore download matches sha", createHash("sha256").update(dlBytes).digest("hex") === sha);
+const chats = await fetch(`${API}/sync/restore/chats?kind=messages&device=${slug}`, { headers: auth }).then((r) => r.json());
+check("chat export returns messages", chats.items?.length === 2);
+const state = await fetch(`${API}/sync/state`, { headers: auth }).then((r) => r.json());
+check("state counts", state.counts?.sessions === 1 && state.counts?.messages === 2 && state.counts?.files === 1, JSON.stringify(state.counts));
+
+// 11. UI queries see live data and search works.
+const stats = await client.query("dashboard:stats", {});
+check("dashboard counts", stats.sessions >= 1 && stats.files >= 1);
+const hits = await client.query("chats:searchMessages", { search: "zebra-quartz" });
+check("message search", hits.some((h) => h.snippet.includes("zebra-quartz")));
+
+// 11b. Oversized CJK message is truncated by bytes, not a 500.
+const bigText = "中".repeat(500_000); // ~1.5 MB of UTF-8
+const big = await post("/sync/ingest", { schemaVersion: 1, batchId: `big-${slug}`, sessions: [], messages: [{ session_id: "s1", seq: 99, role: "assistant", text: bigText, created_at: now }] });
+check("oversized message truncated, not 500", big.status === 200 && big.body.accepted.inserted === 1, `${big.status}`);
+
+// 12. Revoke blocks sync.
+await client.mutation("devices:revoke", { deviceId: dev.deviceId });
+const afterRevoke = await fetch(`${API}/sync/state`, { headers: auth });
+check("revoked token 401", afterRevoke.status === 401);
+
+console.log(failures ? `\n${failures} check(s) failed` : "\nAll checks passed");
+console.log(`Test device slug: ${slug} (revoked; delete its data from the dashboard if you want it gone)`);
+process.exit(failures ? 1 : 0);

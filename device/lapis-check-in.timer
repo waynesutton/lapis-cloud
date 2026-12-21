@@ -1,0 +1,10 @@
+[Unit]
+Description=Check for Lapis Sync refresh requests once a minute
+
+[Timer]
+OnStartupSec=15s
+OnUnitActiveSec=1min
+AccuracySec=3s
+
+[Install]
+WantedBy=timers.target

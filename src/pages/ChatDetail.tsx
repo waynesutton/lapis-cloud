@@ -1,0 +1,121 @@
+import { useEffect } from "react";
+import { Link, useLocation, useParams } from "react-router-dom";
+import { usePaginatedQuery, useQuery } from "convex/react";
+import { ArrowLeft } from "lucide-react";
+import type { Id } from "../../convex/_generated/dataModel";
+import { api } from "../../convex/_generated/api";
+import { CopyButton, Empty, PageHead, Pill, Skeleton, Time } from "../components/ui";
+import { QueryBoundary } from "../components/QueryBoundary";
+import { formatDateTime } from "../lib/format";
+import { useNow } from "../lib/useNow";
+
+export function ChatDetail() {
+  const { id } = useParams();
+  return (
+    <QueryBoundary key={id}>
+      <ChatDetailInner id={id!} />
+    </QueryBoundary>
+  );
+}
+
+function ChatDetailInner({ id }: { id: string }) {
+  const now = useNow();
+  const location = useLocation();
+  const session = useQuery(api.chats.get, { sessionId: id });
+  const { results, status, loadMore } = usePaginatedQuery(
+    api.chats.messages,
+    session ? { sessionId: session._id as Id<"sessions"> } : "skip",
+    { initialNumItems: 50 },
+  );
+
+  // Jump to a search hit (#seq-N) once it has loaded.
+  useEffect(() => {
+    if (!location.hash) return;
+    const el = document.getElementById(location.hash.slice(1));
+    if (el) el.scrollIntoView({ block: "center" });
+  }, [location.hash, results.length]);
+
+  if (session === undefined) {
+    return (
+      <div className="panel">
+        <Skeleton lines={6} />
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <Link to="/chats" className="row small" style={{ marginBottom: 14, display: "inline-flex" }}>
+        <ArrowLeft size={14} /> All chats
+      </Link>
+      <PageHead
+        eyebrow={session.deviceName}
+        title={session.title || "Untitled chat"}
+        actions={
+          <>
+            {session.archived && <Pill>ARCHIVED</Pill>}
+            <CopyButton text={results.map((m) => `${m.role === "user" ? "YOU" : "ASSISTANT"}:\n${m.text}`).join("\n\n")} label="Copy loaded transcript" />
+          </>
+        }
+      />
+      <section className="panel" aria-label="Chat details" style={{ marginBottom: 16 }}>
+        <dl className="kv">
+          <dt>Session id</dt>
+          <dd className="row">
+            <code>{session.externalId}</code>
+            <CopyButton text={session.externalId} label="Copy id" />
+          </dd>
+          {session.cwd && (
+            <>
+              <dt>Working dir</dt>
+              <dd>
+                <code>{session.cwd}</code>
+              </dd>
+            </>
+          )}
+          <dt>Created</dt>
+          <dd>{formatDateTime(session.sourceCreatedAt)}</dd>
+          <dt>Updated</dt>
+          <dd>
+            <Time ts={session.lastMessageAt ?? session.sourceUpdatedAt} now={now} />
+          </dd>
+          <dt>Messages</dt>
+          <dd>{session.messageCount}</dd>
+        </dl>
+      </section>
+
+      <section className="panel" aria-label="Transcript">
+        {status === "LoadingFirstPage" ? (
+          <Skeleton lines={6} />
+        ) : results.length === 0 ? (
+          <Empty title="No messages in this chat yet" />
+        ) : (
+          <div>
+            {results.map((m) => (
+              <article key={m._id} className="msg" id={`seq-${m.seq}`}>
+                <div className="msg-head">
+                  <span className={`role ${m.role}`}>{m.role === "user" ? "YOU" : "ASSISTANT"}</span>
+                  <span className="meta" style={{ margin: 0 }}>
+                    <span>#{m.seq}</span>
+                    <time dateTime={new Date(m.sourceCreatedAt).toISOString()}>{formatDateTime(m.sourceCreatedAt)}</time>
+                    {m.truncated && <span>truncated</span>}
+                  </span>
+                  <span style={{ marginLeft: "auto" }}>
+                    <CopyButton text={m.text} />
+                  </span>
+                </div>
+                <div className="msg-body">{m.text}</div>
+              </article>
+            ))}
+          </div>
+        )}
+        {status === "CanLoadMore" && (
+          <button className="btn" style={{ marginTop: 12 }} onClick={() => loadMore(100)}>
+            Load more messages
+          </button>
+        )}
+        {status === "LoadingMore" && <Skeleton lines={2} />}
+      </section>
+    </>
+  );
+}
