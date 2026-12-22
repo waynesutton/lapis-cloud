@@ -62,7 +62,7 @@
 .sidebar-foot { margin-top: auto; display: grid; gap: 12px; padding: 0 4px; }
 .sidebar-foot .seg button { flex: 1; }
 .avatar { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; background: var(--srcbg); color: var(--srcink); font-weight: 700; }
-.who { flex: 1; min-width: 0; font-size: 14px; }
+.who { flex: 1; min-width: 0; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .drawer { margin: 0; padding: 0; max-height: 100dvh; width: min(314px,94vw); max-width: none; color: inherit; border: none; background: var(--navbg); }
 .drawer::backdrop { background: rgb(12 11 8 / 44%); }
 body:has(.drawer[open]) { overflow: hidden; }
