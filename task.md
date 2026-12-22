@@ -1,4 +1,22 @@
-# Completed work
+# Work
+
+## To Do
+
+## In Progress
+
+## Completed
+
+- [x] 2026-12-22 07:44 UTC Deployed MCP agent access to production. Device API, Google callback, static site and OAuth discovery respond as expected.
+
+- [x] 2026-12-22 07:20 UTC Read-only MCP access with OAuth and tokens, a /connect approval page and a Settings section. Verified on an isolated local backend: 30 device API checks, 25 MCP checks, allowlist removal, static routes and Claude Code with a token.
+
+- [x] 2026-12-22 00:32 UTC Published the sidebar update to lapis.waynesutton.ai. Verified that Official Pamir docs stays first on desktop and mobile, all 48 sidebar links are unique, and the page and Markdown load.
+
+- [x] 2026-12-21 23:46 UTC Pin Official Pamir docs below search in src/pages/Docs.tsx and src/pages/docs.css. Verified locally at 320px and 1280px with 48 unique links, three docs tests, lint, typecheck and production build.
+
+- [x] 2026-12-21 23:29 UTC Publish Lapis Cloud and gallery notice v13. See prds/cloud-docs.md, docs/cloud/, src/pages/Docs.tsx and gallery/build.mjs in the Lapis One toolkit. Verified npm run deploy, 48 public routes at 320px, 183 production files, protected redirects and 19 tests. The Print viewer blocks external tabs. Verified the copyable URL and decoded the QR from the live screenshot.
+
+- [x] 2026-12-21 22:50 UTC Build Lapis Cloud and public Cloud docs locally. prds/cloud-docs.md. Updated src/pages, Layout, branding, docs/cloud, public/docs/screens, vite.config.ts and scripts. Verified 48 page and Markdown pairs at 320px with BrowserBear, all 57 Pamir links, 19 tests, lint, typecheck and build. Staged the gallery notice for publication after deployment.
 
 - [x] 2026-12-20. Signed-out landing page with login and an optional external link.
 - [x] 2026-12-20. Google sign-in for verified, allowlisted accounts, with existing password accounts still working.
@@ -9,3 +27,5 @@
 - [x] 2026-12-20. Forkable template: Google login is optional, password-only forks can create an account, personal links and copy moved to optional env vars, and the README covers fork setup, lockdown and Resend.
 
 - [x] 2026-12-21 09:39 UTC. Added public docs and dashboard navigation. Required a private code for registration, protected device credentials on redirects and forced restore downloads. Verified 16 tests and signed-out routing.
+
+- [x] 2026-12-22 07:09 UTC. Added device icon previews in Cloud docs. Verified both icon pages and the GitHub link at 320 and 1280 pixels.

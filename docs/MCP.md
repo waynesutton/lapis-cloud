@@ -1,36 +1,73 @@
-# Convex MCP for coding agents
+# Connect your AI agents (MCP)
 
-Use the official Convex MCP server to let a coding agent inspect your dev deployment. Don't build a custom MCP server into this app. The Lapis talks to Convex over HTTP with a device token, not MCP.
+Let Claude, ChatGPT, Cursor or another MCP client search and read your Lapis Cloud backup. Access is read-only.
 
-## Start it
+Your server is at `https://<deployment>.convex.site/mcp`. It runs inside your deployment through the [Convex MCP component](https://www.convex.dev/components/mcp).
+
+## Before you start
+
+- Deploy the app and sign in with an email in `ALLOWED_EMAILS`.
+- Set `SITE_URL` if the website uses a custom domain. Approval opens at `SITE_URL/connect`. Without it, the `convex.site` address is used.
+
+## Sign in with OAuth
+
+1. Copy the URL from **Settings → Connect your AI agents (MCP)**.
+2. Add it to your agent as a remote MCP server.
+3. Your browser opens Lapis Cloud. Sign in, check what the agent can read, and choose **Allow**.
+
+In Claude Code, add the server, then run `/mcp` to sign in:
 
 ```bash
-npx -y convex@latest mcp start --project-dir /path/to/lapis-convex-sync
+claude mcp add --transport http lapis-cloud https://<deployment>.convex.site/mcp
 ```
 
-Read-mostly, without env access or arbitrary function runs:
+Access tokens last an hour and refresh on their own.
+
+## Use a token
+
+Use this for a command-line agent that can't open a browser.
+
+1. In Settings, name the token and choose what it can read.
+2. Copy it. It's shown once, and only its hash is stored.
+3. Send it as a bearer token:
 
 ```bash
-npx -y convex@latest mcp start --project-dir /path/to/lapis-convex-sync \
+claude mcp add --transport http lapis-cloud https://<deployment>.convex.site/mcp \
+  --header "Authorization: Bearer <token>"
+```
+
+A token works until you disconnect it, so prefer OAuth when your agent supports it.
+
+## What agents can read
+
+| Tool | Permission | Returns |
+| --- | --- | --- |
+| `list_chats` | `chats:read` | Recent chats, or a title search |
+| `search_messages` | `chats:read` | Matching snippets from message text |
+| `read_chat` | `chats:read` | Messages, a page at a time |
+| `list_devices` | `device:read` | Check-in, backup, last error and storage |
+| `search_files` | `device:read` | Paths, sizes and backup times |
+| `list_scheduled_tasks` | `device:read` | Task names, schedules and on or off |
+
+No tool returns file contents, settings snapshots or device tokens. No tool writes, queues a prompt or changes a task. Text inside a backed-up chat could try to steer an agent, and a write tool would let it reach your Lapis.
+
+Chats can hold private details. An agent you connect sends what it reads to its own model provider.
+
+## Disconnect an agent
+
+Choose **Disconnect** in Settings. It loses access right away. Removing an email from `ALLOWED_EMAILS` also blocks every agent that person connected.
+
+## Test it
+
+Run `scripts/e2e.mjs` on a dev deployment first, then `scripts/mcp-e2e.mjs` with the same `E2E_EMAIL` and `E2E_PASSWORD`. It checks sign-in, permissions, every tool and revocation.
+
+## Working on the code
+
+This is a different server. Convex's command-line tool has its own MCP server that lets a coding agent inspect a deployment's tables, logs and functions. Use it on dev only:
+
+```bash
+npx -y convex@latest mcp start --project-dir . \
   --disable-tools envGet,envList,envSet,envRemove,run
 ```
 
-Tools: `status`, `tables`, `data`, `runOneoffQuery`, `functionSpec`, `run`, `logs`, `insights`, and the `env*` tools.
-
-## Production
-
-- Dev gets all tools. Production defaults to read-only and hides PII.
-- Never pass `--dangerously-enable-production-deployments`. It lets an agent write to production.
-- `--cautiously-allow-production-pii` only for a deliberate read, and turn it off after.
-- Never give an agent you don't trust a deploy key or production credentials.
-
-## Agent plugins
-
-- Any agent: `npx convex ai-files install`
-- Codex: `codex plugin add convex@convex-codex-plugin`
-- Claude Code: `claude plugin marketplace add convex/convex-backend-skill && claude plugin install convex@convex`
-- Cursor: install Convex from the Cursor marketplace
-
-## Threadbear
-
-Threadbear plugin `mcp.json` files may skip `npx` or `uvx` stdio servers. Use the native Codex or Claude plugin inside the agent, a locally installed `convex` binary, or plain CLI commands: `npx convex run`, `npx convex data`, `npx convex logs`.
+Never pass `--dangerously-enable-production-deployments`. It lets an agent write to production.

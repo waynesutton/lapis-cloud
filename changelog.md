@@ -4,6 +4,13 @@
 
 ### Added
 
+- Connect Claude, ChatGPT, Cursor and other MCP clients to the backup with OAuth or a token. Access is read-only. Settings lists connected agents and disconnects them.
+
+- Device icon previews and downloads in Cloud docs. The shared icons page stays available.
+
+- Searchable Cloud docs with shareable URLs, Markdown files, backup guides and 30 gallery examples with Python and Rust.
+- A Pamir directory and a check for changes in the official source pages.
+
 - Public docs on the homepage and in the dashboard. The interactive setup guide stays private.
 - Device requests keep authorization headers off redirects. Restored files download as attachments.
 
@@ -12,6 +19,13 @@
 - Optional `VITE_PUBLIC_SITE_URL`, `VITE_GALLERY_URL` and `VITE_LOGIN_NOTE` for share URLs, the external link and the landing page note.
 
 ### Changed
+
+- `convex/http.ts` now serves the site root so agents can find sign-in details. Device `/api` URLs stay the same. Settings no longer shows the developer-only Convex MCP command, which moved to `docs/MCP.md`.
+- README names Lapis Cloud as a community app by Wayne Sutton and links to the Cloud docs and official Pamir docs.
+
+- Pinned Official Pamir docs below search in the Cloud docs sidebar on desktop and mobile.
+
+- Renamed the app to Lapis Cloud and labeled it as an open source community project. The website and dashboard link to the local gallery. Device task names and file paths stay the same.
 
 - `SITE_URL` is optional when Google login is off.
 - The landing page, sign-in screen and Settings use neutral copy. No personal names or domains ship in the template.

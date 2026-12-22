@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
+import { AgentAccess } from "../components/AgentAccess";
 import { AlertSettings } from "../components/AlertSettings";
 import { DeviceSettings } from "../components/DeviceSettings";
 import { ThemeToggle } from "../components/Layout";
 import { CodeBlock, Note, PageHead } from "../components/ui";
-import { SITE_URL } from "../lib/siteUrl";
 
 const MIN_PASSWORD = 10;
 
@@ -85,7 +85,6 @@ function PasswordForm({ email }: { email: string }) {
 
 export function Settings() {
   const me = useQuery(api.access.me);
-  const site = SITE_URL;
 
   return (
     <>
@@ -93,6 +92,7 @@ export function Settings() {
       <div className="stack">
         <DeviceSettings />
         <AlertSettings defaultEmail={me?.email} />
+        <AgentAccess />
         <section className="panel" aria-labelledby="acct-h">
           <div className="panel-head">
             <h2 id="acct-h">Account</h2>
@@ -157,16 +157,6 @@ export function Settings() {
           </div>
         </section>
 
-        <section className="panel" aria-labelledby="mcp-h">
-          <div className="panel-head">
-            <h2 id="mcp-h">Convex MCP for coding agents (dev only)</h2>
-          </div>
-          <p>Give a coding agent read access to the dev deployment. Never point it at production with write access.</p>
-          <CodeBlock code={"npx -y convex@latest mcp start --project-dir . \\\n  --disable-tools envGet,envList,envSet,envRemove,run"} />
-          <p className="small muted" style={{ marginTop: 10 }}>
-            Device sync uses the HTTP API at <code>{site}/api</code> with a device token, not MCP.
-          </p>
-        </section>
       </div>
     </>
   );

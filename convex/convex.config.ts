@@ -3,12 +3,14 @@ import auth from "@convex-dev/auth/convex.config.js";
 import authGoogle from "@convex-dev/auth/components/google/convex.config.js";
 import authPassword from "@convex-dev/auth/components/password/convex.config.js";
 import authUsername from "@convex-dev/auth/components/username/convex.config.js";
+import mcp from "@convex-dev/mcp/convex.config.js";
 import staticHosting from "@convex-dev/static-hosting/convex.config";
 import { v } from "convex/values";
 
-// App HTTP routes (convex/http.ts) live under /api so the static site owns "/".
+// No httpPrefix here: agents look for sign-in details at /.well-known, so
+// convex/http.ts owns the root. It adds /api to device routes itself and hands
+// every other path to the static site.
 const app = defineApp({
-  httpPrefix: "/api",
   env: {
     // Comma-separated emails allowed to sign up and sign in. Set it on the
     // deployment (never in code). Required: a deploy without it fails.
@@ -40,6 +42,7 @@ app.use(authGoogle, {
     CLIENT_SECRET: app.env.AUTH_GOOGLE_CLIENT_SECRET,
   },
 });
-app.use(staticHosting, { httpPrefix: "/" });
+app.use(mcp);
+app.use(staticHosting);
 
 export default app;

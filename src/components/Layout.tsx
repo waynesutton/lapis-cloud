@@ -5,6 +5,7 @@ import {
   Activity,
   BookOpen,
   FileText,
+  GalleryHorizontalEnd,
   CalendarClock,
   CalendarRange,
   ExternalLink,
@@ -51,8 +52,9 @@ const SECTIONS = [
     links: [
       { to: "/settings", label: "Settings", icon: Settings },
       { to: "/guide", label: "Setup guide", icon: BookOpen },
-      { to: "/docs", label: "Docs", icon: FileText },
-      ...(GALLERY_URL ? [{ href: GALLERY_URL, label: "Lapis UI gallery", icon: ExternalLink }] : []),
+      { to: "/docs", label: "Cloud docs", icon: FileText, end: true },
+      { to: "/docs/gallery", label: "UI gallery", icon: GalleryHorizontalEnd },
+      ...(GALLERY_URL ? [{ href: GALLERY_URL, label: "More resources", icon: ExternalLink }] : []),
     ],
   },
 ];
@@ -73,9 +75,9 @@ export function ThemeToggle() {
 
 function Brand() {
   return (
-    <Link to="/" className="brand" aria-label="Lapis Sync overview">
+    <Link to="/" className="brand" aria-label="Lapis Cloud overview">
       <span className="brand-name">
-        Lapis <span>Sync</span>
+        Lapis <span>Cloud</span>
       </span>
     </Link>
   );

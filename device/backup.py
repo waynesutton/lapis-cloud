@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Back up Lapis settings snapshots and workspace files to Lapis Sync.
+"""Back up Lapis settings snapshots and workspace files to Lapis Cloud.
 
 Usage:
   python3 backup.py --settings              push redacted settings/system snapshots,
@@ -703,7 +703,7 @@ def do_files_upload(client, included, skipped, cap):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Back up Lapis settings and workspace files to Lapis Sync.")
+    ap = argparse.ArgumentParser(description="Back up Lapis settings and workspace files to Lapis Cloud.")
     ap.add_argument("--settings", action="store_true", help="push settings/system snapshots, connectors, tasks")
     ap.add_argument("--files", action="store_true", help="back up workspace files")
     ap.add_argument("--dry-run", action="store_true", help="with --files: print and save the manifest only")

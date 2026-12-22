@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Scheduled task changes, prompts and connector status for Lapis Sync.
+"""Scheduled task changes, prompts and connector status for Lapis Cloud.
 
 Only the Lapis agent can read or change its scheduler and its connected
 accounts, so the agent does that part (see device_prompt.md) and this script
@@ -162,7 +162,7 @@ def do_report(client):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Scheduled task changes and connector status for Lapis Sync.")
+    ap = argparse.ArgumentParser(description="Scheduled task changes and connector status for Lapis Cloud.")
     ap.add_argument("action", choices=["pending", "report"])
     args = ap.parse_args()
     try:

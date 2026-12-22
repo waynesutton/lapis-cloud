@@ -18,14 +18,15 @@
 }
 .landing h1 {
   color: inherit;
-  font: 400 clamp(2.5rem, 7.3vw, 9rem)/0.92 VT323, monospace;
+  font: 400 clamp(2.5rem, 6.85vw, 9rem)/0.92 VT323, monospace;
   letter-spacing: -0.025em;
   overflow-wrap: normal;
   text-shadow: 0 2px 8px #10101080;
 }
+.landing small { display: block; margin-top: 10px; font: 14px/1.4 "DM Sans", sans-serif; color: #f4e9dc; text-shadow: 0 1px 4px #101010; }
 .landing h1 span { color: var(--orange); }
 .landing p {
-  margin: 16px 0 0;
+  margin: 4px 0 0;
   line-height: 1.4;
   text-wrap: balance;
   text-shadow: 0 1px 4px #101010;
@@ -35,7 +36,7 @@
   text-align: right;
 }
 .landing-access p {
-  margin-left: auto;
+  margin: 12px 0 0 auto;
   max-width: 32ch;
   color: #e7e4df;
   font-size: 14px;
@@ -67,7 +68,7 @@
 /* The desktop photo crops in from the sides on squarer screens. */
 @media (max-aspect-ratio: 7/5) {
   .landing { grid-template-columns: 26% 26%; padding-inline: 3vw; }
-  .landing h1 { font-size: 6.2vw; }
+  .landing h1 { font-size: 5.8vw; }
 }
 
 /* Keep the display and the light on the front clear of the text. */
@@ -80,12 +81,13 @@
     background-size: max(100%, 87dvh) auto;
     text-align: center;
   }
-  .landing h1 { font-size: min(18vw, 11dvh, 6rem); }
+  .landing h1 { font-size: min(17vw, 11dvh, 6rem); }
   .landing p { margin: 12px auto 0; max-width: 30ch; }
   .landing-access { grid-row: 3; justify-self: center; text-align: center; }
   .landing-links { justify-content: center; }
 }
-@media (max-width: 360px), (max-width: 760px) and (orientation: landscape) {
+@media (max-width: 389px), (max-width: 760px) and (orientation: landscape) {
   .landing a { font-size: 1.25rem; }
   .landing .landing-login { padding: 0 12px; }
+  .landing-links { column-gap: 12px; }
 }

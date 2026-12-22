@@ -1,10 +1,12 @@
-// Device sync API. Static hosting owns "/", so with httpPrefix "/api" in
-// convex.config.ts these routes are served at https://<deployment>.convex.site/api/...
+// Device sync API at https://<deployment>.convex.site/api/..., the MCP server
+// at /mcp, and the static site everywhere else.
 import { httpRouter } from "convex/server";
+import { registerStaticRoutes } from "@convex-dev/static-hosting";
 import { env, httpAction, type ActionCtx } from "./_generated/server";
-import { internal } from "./_generated/api";
+import { components, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { sha256Hex } from "./lib/crypto";
+import { mcp } from "./mcp";
 
 const MAX_JSON_BYTES = 2 * 1024 * 1024;
 const MAX_MESSAGES = 200;
@@ -126,14 +128,19 @@ function withErrors(handler: (ctx: ActionCtx, req: Request) => Promise<Response>
 
 const http = httpRouter();
 
-http.route({
+// Installed devices call /api/..., so these URLs must not change.
+function device(spec: { path: string; method: "GET" | "POST"; handler: ReturnType<typeof httpAction> }) {
+  http.route({ ...spec, path: `/api${spec.path}` });
+}
+
+device({
   path: "/health",
   method: "GET",
   handler: httpAction(async () => json({ ok: true, service: "lapis-sync", time: Date.now() })),
 });
 
 // Telemetry errors are separate from backup errors. A poll must not count as a check-in.
-http.route({
+device({
   path: "/sync/check-in",
   method: "GET",
   handler: withErrors(async (ctx, req) => {
@@ -143,7 +150,7 @@ http.route({
   }),
 });
 
-http.route({
+device({
   path: "/sync/check-in",
   method: "POST",
   handler: withErrors(async (ctx, req) => {
@@ -160,7 +167,7 @@ http.route({
   }),
 });
 
-http.route({
+device({
   path: "/sync/state",
   method: "GET",
   handler: deviceRoute(async (ctx, _req, device) => {
@@ -169,7 +176,7 @@ http.route({
   }),
 });
 
-http.route({
+device({
   path: "/sync/ingest",
   method: "POST",
   handler: deviceRoute(async (ctx, req, device) => {
@@ -221,7 +228,7 @@ http.route({
   }),
 });
 
-http.route({
+device({
   path: "/sync/snapshots",
   method: "POST",
   handler: deviceRoute(async (ctx, req, device) => {
@@ -249,7 +256,7 @@ http.route({
   }),
 });
 
-http.route({
+device({
   path: "/sync/connectors",
   method: "POST",
   handler: deviceRoute(async (ctx, req, device) => {
@@ -271,7 +278,7 @@ http.route({
   }),
 });
 
-http.route({
+device({
   path: "/sync/tasks",
   method: "POST",
   handler: deviceRoute(async (ctx, req, device) => {
@@ -302,7 +309,7 @@ http.route({
 });
 
 // Scheduled task changes queued on the site, for the Lapis agent to apply.
-http.route({
+device({
   path: "/sync/tasks/pending",
   method: "GET",
   handler: deviceRoute(async (ctx, _req, device) => {
@@ -311,7 +318,7 @@ http.route({
   }),
 });
 
-http.route({
+device({
   path: "/sync/tasks/results",
   method: "POST",
   handler: deviceRoute(async (ctx, req, device) => {
@@ -327,7 +334,7 @@ http.route({
 });
 
 // Prompts typed on the site for the Lapis agent to run.
-http.route({
+device({
   path: "/sync/prompts/pending",
   method: "GET",
   handler: deviceRoute(async (ctx, _req, device) => {
@@ -336,7 +343,7 @@ http.route({
   }),
 });
 
-http.route({
+device({
   path: "/sync/prompts/results",
   method: "POST",
   handler: deviceRoute(async (ctx, req, device) => {
@@ -356,7 +363,7 @@ http.route({
   }),
 });
 
-http.route({
+device({
   path: "/sync/runs/start",
   method: "POST",
   handler: deviceRoute(async (ctx, req, device) => {
@@ -370,7 +377,7 @@ http.route({
   }),
 });
 
-http.route({
+device({
   path: "/sync/runs/finish",
   method: "POST",
   handler: deviceRoute(async (ctx, req, device) => {
@@ -393,7 +400,7 @@ http.route({
   }),
 });
 
-http.route({
+device({
   path: "/sync/files/check",
   method: "POST",
   handler: deviceRoute(async (ctx, req, device) => {
@@ -405,7 +412,7 @@ http.route({
   }),
 });
 
-http.route({
+device({
   path: "/sync/files/upload-url",
   method: "POST",
   handler: deviceRoute(async (ctx, req) => {
@@ -418,7 +425,7 @@ http.route({
   }),
 });
 
-http.route({
+device({
   path: "/sync/files/commit",
   method: "POST",
   handler: deviceRoute(async (ctx, req, device) => {
@@ -463,7 +470,7 @@ http.route({
 });
 
 // Restore: manifest of another (or this) device's files, then each file's bytes.
-http.route({
+device({
   path: "/sync/restore/files",
   method: "GET",
   handler: deviceRoute(async (ctx, req, device) => {
@@ -480,7 +487,7 @@ http.route({
   }),
 });
 
-http.route({
+device({
   path: "/sync/restore/file",
   method: "GET",
   handler: deviceRoute(async (ctx, req) => {
@@ -502,7 +509,7 @@ http.route({
   }),
 });
 
-http.route({
+device({
   path: "/sync/restore/snapshots",
   method: "GET",
   handler: deviceRoute(async (ctx, req, device) => {
@@ -513,7 +520,7 @@ http.route({
   }),
 });
 
-http.route({
+device({
   path: "/sync/restore/chats",
   method: "GET",
   handler: deviceRoute(async (ctx, req, device) => {
@@ -528,5 +535,14 @@ http.route({
     return json({ ok: true, ...page });
   }),
 });
+
+// /mcp, /mcp/oauth/* and /.well-known/*. See convex/mcp.ts.
+mcp.registerRoutes(http);
+
+// An unknown API path is an error, not the website.
+http.route({ pathPrefix: "/api/", method: "GET", handler: httpAction(async () => json({ ok: false, error: "Not found" }, 404)) });
+
+// Last: the static site takes every GET that nothing above matched.
+registerStaticRoutes(http, components.staticHosting);
 
 export default http;

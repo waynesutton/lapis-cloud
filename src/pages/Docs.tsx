@@ -1,51 +1,349 @@
-import { Link } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
+import { useConvexAuth } from "convex/react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  ArrowUpRight,
+  ChevronLeft,
+  ChevronRight,
+  FileDown,
+  Menu,
+  Search,
+  X,
+} from "lucide-react";
+import { DocArticle } from "./DocArticle";
+import "./docs.css";
 
-export function Docs({ signedIn = false }: { signedIn?: boolean }) {
-  const article = (
-    <article className="docs">
-      <header>
-        <h1>Lapis Sync docs</h1>
-        <p>Back up chats, workspace files and settings from your Lapis One to your own Convex account.</p>
-        <Link className="btn primary" to={signedIn ? "/guide" : "/signin"}>
-          {signedIn ? "Open setup guide" : "Log in to set up a device"}
+const sources = import.meta.glob<string>("../../docs/cloud/*.md", {
+  eager: true,
+  query: "?raw",
+  import: "default",
+});
+const source = (id: string) => sources["../../docs/cloud/" + id + ".md"];
+const url = (id: string) => (id === "index" ? "/docs" : "/docs/" + id);
+const groups = source("index")
+  .split("\n## ")
+  .slice(1)
+  .map((section) => {
+    const [group, ...lines] = section.split("\n");
+    return {
+      group,
+      ids: lines.flatMap(
+        (line) => line.match(/\(\/docs\/([\w-]+)\)/)?.slice(1) ?? [],
+      ),
+    };
+  });
+const ids = ["index", ...groups.flatMap((g) => g.ids)];
+// Keep the sidebar shortcut separate from the guide reading order.
+const pamir = groups.find((group) => group.ids.includes("official-docs"));
+const guideGroups = groups.filter((group) => group !== pamir);
+const pages = ids.map((id) => {
+  const [heading, summary] = source(id).split("\n\n", 2);
+  return {
+    id,
+    title: heading.slice(2),
+    summary,
+    body: source(id).slice(heading.length + summary.length + 4),
+    group: groups.find((g) => g.ids.includes(id))?.group,
+  };
+});
+const title = (id: string) => pages[ids.indexOf(id)].title;
+const frame = (id: string) => "/docs/screens/" + id + "-1.png";
+const featured = ["weather", "nowplaying", "flight", "pomodoro", "charts"];
+const screens = groups.filter((g) =>
+  ["Foundations", "Components", "Screens"].includes(g.group),
+);
+
+function Start() {
+  const [pos, setPos] = useState(0);
+  const id = featured[pos];
+  return (
+    <>
+      <div className="doc-start">
+        <div>
+          <h2>Back up your Lapis One</h2>
+          {groups[0].ids.map((key) => (
+            <Link key={key} to={url(key)}>
+              {title(key)}
+              <ArrowRight size={17} />
+            </Link>
+          ))}
+        </div>
+        <div className="doc-device">
+          <Link to={url(id)}>
+            <img width={400} height={240} src={frame(id)} alt={title(id)} />
+          </Link>
+          <div>
+            <button
+              aria-label="Previous screen"
+              onClick={() =>
+                setPos((pos + featured.length - 1) % featured.length)
+              }
+            >
+              <ChevronLeft size={18} />
+            </button>
+            <Link aria-live="polite" to={url(id)}>
+              {title(id)}
+            </Link>
+            <button
+              aria-label="Next screen"
+              onClick={() => setPos((pos + 1) % featured.length)}
+            >
+              <ChevronRight size={18} />
+            </button>
+          </div>
+        </div>
+      </div>
+      <div className="doc-line">
+        <h2>Build a screen app</h2>
+        <Link to="/docs/gallery">
+          UI gallery <ArrowRight size={16} />
         </Link>
-      </header>
-      <section>
-        <h2>Host your own copy</h2>
-        <p>Already have an account? Skip to connecting your Lapis.</p>
-        <ol>
-          <li>Fork Lapis Sync, clone your fork and run <code>npm ci</code> in the project folder.</li>
-          <li>Run <code>npx convex dev --once --configure new --dev-deployment cloud --project lapis-sync</code>. If Convex asks for missing settings, add them in the <a href="https://dashboard.convex.dev/">Convex dashboard</a> before retrying.</li>
-          <li>Set <code>ALLOWED_EMAILS</code> to your email on the deployment. Everyone you add shares access to all backups.</li>
-          <li>Choose a sign-in method below. Run <code>npx convex dev --once</code>, then <code>npm run upload:dev</code>. Open the site URL it prints.</li>
-        </ol>
-        <details>
-          <summary>Google sign-in</summary>
-          <p>Create a web OAuth client in Google Cloud. Add <code>/oauth/google/callback</code> to the end of your Convex site URL for the redirect URI. Set <code>AUTH_GOOGLE_CLIENT_ID</code> and <code>AUTH_GOOGLE_CLIENT_SECRET</code> in Convex. Set <code>SITE_URL</code> to the origin you sign in from, without a trailing slash.</p>
-        </details>
-        <details>
-          <summary>Password sign-in</summary>
-          <p>Set both Google credentials to <code>off</code>. In Convex, set <code>PASSWORD_SETUP_CODE</code> to a random value of at least 24 characters from your password manager. Set <code>ALLOW_PASSWORD_SIGNUP</code> to <code>true</code>.</p>
-          <p>Create your account with the approved email, setup code and a separate password. Remove both setup variables immediately afterward. Keep registration closed during normal use.</p>
-        </details>
-      </section>
-      <section>
-        <h2>Connect your Lapis</h2>
-        <p>After login, open Setup guide. Add your device in Devices &amp; tokens. Save the token when it appears. The guide walks you through installing the scripts, reviewing uploads and choosing a schedule.</p>
-        <p>Check Sync log for a completed run, then open Chats and Files to confirm what arrived. A disk check-in alone doesn’t confirm a backup.</p>
-      </section>
-      <section>
-        <h2>Protect and restore your backup</h2>
-        <p>A device token can restore backups from every device on this deployment. If you lose one, revoke it in Devices &amp; tokens and replace it on your Lapis. Keep secrets out of Git and frontend settings.</p>
-        <p>From the scripts folder on your Lapis, run <code>python3 restore.py --list</code> to check the backup and <code>python3 restore.py --dry-run</code> to preview file changes. Chats restore as export files.</p>
-        <p>In Settings, turn on alerts for failed syncs and five days without a sync. Email delivery also needs <code>RESEND_API_KEY</code> in Convex. The default sender can only reach your Resend account email.</p>
-      </section>
-    </article>
+      </div>
+      <p>
+        Start with a 400 × 240 screen. Compare the pixel previews, then copy a
+        Python or Rust example.
+      </p>
+      <Tiles items={["display", "buttons", "kpi"]} />
+      <div className="doc-links">
+        {["playbook", "skeleton", "protocol", "official-docs"].map((key) => (
+          <Link key={key} to={url(key)}>
+            {title(key)} <ArrowRight size={16} />
+          </Link>
+        ))}
+      </div>
+    </>
   );
-  return signedIn ? article : (
-    <main className="docs-public">
-      <Link to="/">← Lapis Sync</Link>
-      {article}
-    </main>
+}
+function Tiles({ items }: { items: string[] }) {
+  return (
+    <div className="doc-tiles">
+      {items.map((id) => (
+        <Link to={url(id)} key={id}>
+          <img width={400} height={240} loading="lazy" src={frame(id)} alt="" />
+          {title(id)}
+        </Link>
+      ))}
+    </div>
+  );
+}
+
+export default function Docs() {
+  const { pathname } = useLocation();
+  const { isAuthenticated } = useConvexAuth();
+  const slug = pathname.replace(/^\/docs\/?/, "").replace(/\/$/, "") || "index";
+  const index = ids.indexOf(slug);
+  const page = pages[index];
+  const [filter, setFilter] = useState("");
+  const [open, setOpen] = useState(false);
+  const search = useRef<HTMLInputElement>(null);
+  const menu = useRef<HTMLButtonElement>(null);
+  const nav = useRef<HTMLElement>(null);
+  const query = filter.trim().toLowerCase();
+  const results = query
+    ? pages
+        .filter((p) =>
+          [p.title, p.group, p.summary, p.body]
+            .join(" ")
+            .toLowerCase()
+            .includes(query),
+        )
+        .sort(
+          (a, b) =>
+            Number(b.title.toLowerCase().includes(query)) -
+            Number(a.title.toLowerCase().includes(query)),
+        )
+    : [];
+  function close() {
+    setOpen(false);
+    setFilter("");
+  }
+  useEffect(() => {
+    const target = document.getElementById(window.location.hash.slice(1));
+    if (target) target.scrollIntoView();
+    else window.scrollTo(0, 0);
+    document.title = (page?.title ?? "Page not found") + " | Lapis Cloud";
+    const canonical = document.querySelector<HTMLLinkElement>(
+      'link[rel="canonical"]',
+    );
+    const home = canonical?.href;
+    if (canonical && home) canonical.href = new URL(pathname, home).href;
+    return () => {
+      document.title = "Lapis Cloud";
+      if (canonical && home) canonical.href = home;
+    };
+  }, [pathname, page]);
+  useEffect(() => {
+    function keys(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        close();
+        search.current?.blur();
+        if (open) menu.current?.focus();
+      }
+      if (
+        e.key === "/" &&
+        !e.ctrlKey &&
+        !e.metaKey &&
+        document.activeElement !== search.current
+      ) {
+        e.preventDefault();
+        if (menu.current?.offsetWidth) setOpen(true);
+        requestAnimationFrame(() => search.current?.focus());
+      }
+    }
+    document.addEventListener("keydown", keys);
+    return () => document.removeEventListener("keydown", keys);
+  }, [open]);
+  useEffect(() => {
+    const list = nav.current;
+    if (!list) return;
+    const active = list.querySelector('[aria-current="page"]');
+    if (query) list.scrollTop = 0;
+    else if (active) {
+      const item = active.getBoundingClientRect(),
+        bounds = list.getBoundingClientRect();
+      if (item.top < bounds.top || item.bottom > bounds.bottom)
+        list.scrollTop += item.top - bounds.top - 60;
+    }
+  }, [slug, query, open]);
+  const item = (id: string) => (
+    <Link
+      key={id}
+      to={url(id)}
+      aria-current={slug === id ? "page" : undefined}
+      onClick={close}
+    >
+      {title(id)}
+    </Link>
+  );
+  const raw = slug === "index" ? "/docs.md" : url(slug) + ".md";
+  return (
+    <div className="cloud">
+      <header>
+        <div>
+          <Link className="doc-logo" to="/">
+            Lapis <span>Cloud</span>
+          </Link>
+          <Link className="doc-home" to="/docs" onClick={close}>
+            Cloud docs
+          </Link>
+          <a className="doc-official" href="https://docs.pamir.ai/">
+            Official Pamir docs <ArrowUpRight size={15} />
+          </a>
+          <Link className="doc-login" to={isAuthenticated ? "/" : "/signin"}>
+            {isAuthenticated ? "Dashboard" : "Log in"}
+          </Link>
+          <button
+            className="doc-menu"
+            ref={menu}
+            aria-label="Browse docs"
+            aria-expanded={open}
+            aria-controls="doc-nav"
+            onClick={() => (open ? close() : setOpen(true))}
+          >
+            {open ? <X /> : <Menu />}
+          </button>
+        </div>
+      </header>
+      <div className="doc-layout">
+        <aside id="doc-nav" className={open ? "visible" : ""}>
+          <label>
+            <Search size={16} />
+            <input
+              ref={search}
+              aria-label="Search docs"
+              type="search"
+              placeholder="Search docs"
+              value={filter}
+              onChange={(e) => setFilter(e.target.value)}
+            />
+            <kbd>/</kbd>
+          </label>
+          {!query && pamir && (
+            <nav className="doc-pamir" aria-label={pamir.group}>
+              <small>{pamir.group}</small>
+              {pamir.ids.map(item)}
+            </nav>
+          )}
+          <nav ref={nav} aria-label="Cloud docs">
+            {query ? (
+              <>
+                <small role="status">
+                  {results.length
+                    ? results.length + " results"
+                    : "No results. Try storage or Python."}
+                </small>
+                {results.map((p) => item(p.id))}
+              </>
+            ) : (
+              <>
+                {item("index")}
+                {guideGroups.map(({ group, ids }) => (
+                  <section key={group}>
+                    <small>{group}</small>
+                    {ids.map(item)}
+                  </section>
+                ))}
+              </>
+            )}
+          </nav>
+        </aside>
+        <main>
+          {!page ? (
+            <>
+              <h1>Page not found</h1>
+              <Link to="/docs">Browse Cloud docs</Link>
+            </>
+          ) : (
+            <article key={slug}>
+              <div className="doc-line doc-meta">
+                <span>{page.group ?? "Open source community project"}</span>
+                <a href={raw}>
+                  <FileDown size={15} /> Markdown
+                </a>
+              </div>
+              <h1>{page.title}</h1>
+              <div className="doc-lede">
+                <DocArticle body={page.summary} />
+              </div>
+              {slug === "index" ? (
+                <Start />
+              ) : slug === "gallery" ? (
+                screens.map((g) => (
+                  <section key={g.group}>
+                    <h2>{g.group}</h2>
+                    <Tiles items={g.ids} />
+                  </section>
+                ))
+              ) : (
+                <>
+                  {screens.some((g) => g.ids.includes(slug)) && (
+                    <Link className="doc-back" to="/docs/gallery">
+                      <ArrowLeft size={15} /> UI gallery · Simulated display
+                    </Link>
+                  )}
+                  <DocArticle body={page.body} />
+                </>
+              )}
+              {index > 0 && (
+                <footer>
+                  <Link to={url(ids[index - 1])}>
+                    <ArrowLeft size={16} />
+                    {title(ids[index - 1])}
+                  </Link>
+                  {pages[index + 1] && (
+                    <Link to={url(ids[index + 1])}>
+                      {pages[index + 1].title}
+                      <ArrowRight size={16} />
+                    </Link>
+                  )}
+                </footer>
+              )}
+            </article>
+          )}
+        </main>
+      </div>
+    </div>
   );
 }

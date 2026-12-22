@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Push chat batches from outbox/*.json to Lapis Sync (POST /sync/ingest).
+"""Push chat batches from outbox/*.json to Lapis Cloud (POST /sync/ingest).
 
 Each outbox file is {"sessions": [...], "messages": [...]} as written by the
 sync prompt. Files are split into batches of at most 200 messages and about
@@ -175,7 +175,7 @@ def print_state(client):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Push outbox chat batches to Lapis Sync.")
+    ap = argparse.ArgumentParser(description="Push outbox chat batches to Lapis Cloud.")
     ap.add_argument("--state", action="store_true", help="print server counts and exit")
     ap.add_argument("--dry-run", action="store_true", help="show batches, send nothing")
     args = ap.parse_args()

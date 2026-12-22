@@ -1,5 +1,5 @@
 [Unit]
-Description=Check for Lapis Sync refresh requests once a minute
+Description=Check for Lapis Cloud refresh requests once a minute
 
 [Timer]
 OnStartupSec=15s

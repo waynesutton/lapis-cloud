@@ -1,4 +1,8 @@
-# Lapis Sync
+# Lapis Cloud
+
+[Lapis Cloud](https://github.com/waynesutton/lapis-cloud) is a community app by [Wayne Sutton](https://github.com/waynesutton). It isn't made by, affiliated with or supported by the official Pamir team.
+
+[Lapis Cloud docs](https://lapis.waynesutton.ai/docs) · [Official Pamir docs](https://docs.pamir.ai/)
 
 Back up a Lapis One to your own Convex deployment: visible chats, workspace files, redacted settings, scheduler tasks and connector inventory, with a private web UI to search and restore them.
 
@@ -14,7 +18,7 @@ Lapis One                                   Your Convex deployment
                                             └────────────────────────────────┘
 ```
 
-Fork this template and deploy it to your Convex account. Anyone can read `/docs`. The dashboard and interactive setup guide require an approved account. All approved users share the same backups.
+Fork this template and deploy it to your Convex account. Anyone can read the docs or browse the [UI gallery](https://lapis.waynesutton.ai/docs/gallery). The dashboard and interactive setup guide require an approved account. All approved users share the same backups.
 
 ## What you get
 
@@ -23,6 +27,7 @@ Fork this template and deploy it to your Convex account. Anyone can read `/docs`
 - Device: redacted settings and system snapshots, scheduler tasks, Google, GitHub and Notion connector status.
 - Restore: `restore.py` pulls files, settings and a chat export onto a reset or new Lapis.
 - Alerts: an in-app reminder when a device hasn't synced in 5 days (you can change it) and on sync failures. Email through Resend is optional.
+- AI agents: connect Claude, ChatGPT, Cursor or another MCP client with OAuth or a token. Read-only. See [docs/MCP.md](docs/MCP.md).
 - Access: Google sign-in, password sign-in, or both. Either way only emails in `ALLOWED_EMAILS` get in. Devices use separate per-device tokens.
 
 ## Fork setup (about 15 minutes)
@@ -128,7 +133,7 @@ In-app alerts work with no setup. To also get an email when a reminder or sync f
 Without a custom domain, mail comes from `onboarding@resend.dev`, and Resend only delivers it to your own Resend account email. To send from your domain or to another address, verify the domain in Resend, then:
 
 ```bash
-npx convex env set RESEND_FROM "Lapis Sync <alerts@yourdomain.com>"
+npx convex env set RESEND_FROM "Lapis Cloud <alerts@yourdomain.com>"
 ```
 
 ## Going to production
@@ -154,15 +159,15 @@ Set backend variables with `npx convex env set NAME value` (add `--prod` for pro
 | --- | --- | --- | --- |
 | Convex deployment | `ALLOWED_EMAILS` | yes | Comma-separated emails allowed to sign up and sign in. Checked on every request. |
 | Convex deployment | `AUTH_GOOGLE_CLIENT_ID`, `AUTH_GOOGLE_CLIENT_SECRET` | yes | Google web client credentials, or `off` for password only. |
-| Convex deployment | `SITE_URL` | for Google | Frontend origin allowed to receive the Google sign-in response. Also linked in alert emails. |
+| Convex deployment | `SITE_URL` | for Google | Frontend origin allowed to receive the Google sign-in response. Also linked in alert emails, and where agents send you to approve access. |
 | Convex deployment | `PASSWORD_SETUP_CODE` | During registration | Private random code of at least 24 characters. Remove it after registration. |
 | Convex deployment | `ALLOW_PASSWORD_SIGNUP` | no | `true` opens password sign-up for allowlisted emails. Remove it after you sign up. |
 | Convex deployment | `RESEND_API_KEY` | no | Sends alert emails through Resend. |
-| Convex deployment | `RESEND_FROM` | no | Sender for alert emails. Default `Lapis Sync <onboarding@resend.dev>`. |
+| Convex deployment | `RESEND_FROM` | no | Sender for alert emails. Default `Lapis Cloud <onboarding@resend.dev>`. |
 | Convex deployment | `MAX_FILE_BYTES` | no | Per-file upload cap in bytes. Default 10485760 (10 MB). |
 | `.env.local` (written by `convex dev`) | `VITE_CONVEX_URL`, `VITE_CONVEX_SITE_URL` | yes | Where the UI connects. |
 | `.env.local` | `VITE_PUBLIC_SITE_URL` | no | Your site origin, for share previews and a canonical link. |
-| `.env.local` | `VITE_GALLERY_URL` | no | An external link on the landing page and in the sidebar. Hidden when unset. |
+| `.env.local` | `VITE_GALLERY_URL` | no | Optional More resources link for forks. The original gallery URL now uses the built-in gallery. |
 | `.env.local` | `VITE_LOGIN_NOTE` | no | The line under the landing page buttons. |
 | Lapis `~/projects/lapis-sync/.env` | `CONVEX_HTTP_URL`, `LAPIS_SYNC_TOKEN` | yes | Device sync endpoint and token. `chmod 600`. Never commit. |
 
@@ -190,16 +195,24 @@ The Convex free plan includes about 0.5 GB of database storage and 1 GB of file 
 - Device gets 401: the token was rotated or revoked. Rotate it on Devices and update the Lapis `.env`.
 - Device gets 413: a request was over 2 MB or a file over the cap. `push.py` splits batches; raise `MAX_FILE_BYTES` if you need bigger files.
 
+## Public Cloud docs
+
+Each deployment serves its own `/docs` and [Markdown index](docs/cloud/index.md) at `/docs.md`. Every topic has a raw link, such as `/docs/buttons.md`. The gallery shows simulated 1-bit frames. The original device scheduler names and script paths stay the same.
+
+Edit public articles in `docs/cloud/`. Add links to the article and its Markdown file in `index.md`. Run `node --test scripts/cloud-docs.test.mjs` to check the index, links and screen assets.
+
+Run `npm run docs:check` to compare the [Pamir index](https://docs.pamir.ai/llms.txt) and individual pages in its [full reference](https://docs.pamir.ai/llms-full.txt) with the last review. If a page changed, review the source and revise the affected guides. Run `node scripts/check-pamir.mjs --accept` after that review to refresh the directory and fingerprints. The check never publishes changes.
+
 ## More docs
 
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): sync protocol, idempotency, routes
 - [docs/SCHEMA.md](docs/SCHEMA.md): tables and indexes
 - [docs/SECURITY.md](docs/SECURITY.md): auth, tokens, redaction
-- [docs/MCP.md](docs/MCP.md): Convex MCP for coding agents, dev only
+- [docs/MCP.md](docs/MCP.md): connect AI agents with OAuth or a token
 - [device/README.md](device/README.md): device scripts, install and restore
 
 ## Stack
 
-React, Vite and TypeScript, Convex, Convex Auth (Google and username and password), `@convex-dev/static-hosting`, react-router-dom, lucide-react. Device scripts are Python 3 standard library.
+React, Vite and TypeScript, Convex, Convex Auth (Google and username and password), `@convex-dev/static-hosting`, `@convex-dev/mcp`, react-router-dom, lucide-react. Device scripts are Python 3 standard library.
 
 MIT licensed. See [LICENSE](LICENSE).

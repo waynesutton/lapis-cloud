@@ -55,7 +55,11 @@ The UI asks for a storage URL only when you click Download. Convex storage URLs 
 
 ## Coding agents
 
-Use the Convex MCP server on dev only. Never pass `--dangerously-enable-production-deployments`. See [MCP.md](MCP.md).
+Agents connect at `/mcp` with OAuth (PKCE, rotating refresh tokens) or a token you create in Settings. Tokens are stored as hashes. Every tool is read-only and rechecks `ALLOWED_EMAILS` on each call. Tokens don't expire until you disconnect them, and MCP calls have no rate limit of their own yet.
+
+The approval page refuses to load inside a frame and labels agent names as unverified. If you didn't start the connection, deny it. See [MCP.md](MCP.md).
+
+Convex's command-line MCP server is separate. Use it on dev only, and never pass `--dangerously-enable-production-deployments`.
 
 ## Deleting data
 

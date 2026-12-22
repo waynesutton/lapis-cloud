@@ -214,7 +214,7 @@ export const sendTest = mutation({
     await requireOwner(ctx);
     const settings = await loadAlertSettings(ctx);
     const alertId = await ctx.db.insert("alerts", {
-      deviceName: "Lapis Sync",
+      deviceName: "Lapis Cloud",
       kind: "test",
       title: "Test sync reminder",
       detail: `Reminders are set for every ${settings.staleDays} ${settings.staleDays === 1 ? "day" : "days"} without a sync.`,
@@ -324,8 +324,8 @@ export const deliver = internalAction({
     const resendKey = env.RESEND_API_KEY?.trim();
     if (resendKey && emailTo) {
       try {
-        const from = env.RESEND_FROM?.trim() || "Lapis Sync <onboarding@resend.dev>";
-        const text = [alert.title, "", alert.detail, siteUrl ? `\nOpen Lapis Sync: ${siteUrl}` : ""].join("\n");
+        const from = env.RESEND_FROM?.trim() || "Lapis Cloud <onboarding@resend.dev>";
+        const text = [alert.title, "", alert.detail, siteUrl ? `\nOpen Lapis Cloud: ${siteUrl}` : ""].join("\n");
         const res = await fetch("https://api.resend.com/emails", {
           method: "POST",
           headers: {
@@ -335,7 +335,7 @@ export const deliver = internalAction({
           body: JSON.stringify({
             from,
             to: [emailTo],
-            subject: `[Lapis Sync] ${alert.title}`,
+            subject: `[Lapis Cloud] ${alert.title}`,
             text,
           }),
         });

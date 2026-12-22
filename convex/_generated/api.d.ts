@@ -27,6 +27,8 @@ import type * as lib_crypto from "../lib/crypto.js";
 import type * as lib_google from "../lib/google.js";
 import type * as lib_owner from "../lib/owner.js";
 import type * as lib_schedule from "../lib/schedule.js";
+import type * as mcp from "../mcp.js";
+import type * as mcpTools from "../mcpTools.js";
 import type * as prompts from "../prompts.js";
 import type * as runs from "../runs.js";
 import type * as tasks from "../tasks.js";
@@ -58,6 +60,8 @@ declare const fullApi: ApiFromModules<{
   "lib/google": typeof lib_google;
   "lib/owner": typeof lib_owner;
   "lib/schedule": typeof lib_schedule;
+  mcp: typeof mcp;
+  mcpTools: typeof mcpTools;
   prompts: typeof prompts;
   runs: typeof runs;
   tasks: typeof tasks;
@@ -95,5 +99,6 @@ export declare const components: {
   authPassword: import("@convex-dev/auth/components/password/_generated/component.js").ComponentApi<"authPassword">;
   authUsername: import("@convex-dev/auth/components/username/_generated/component.js").ComponentApi<"authUsername">;
   authGoogle: import("@convex-dev/auth/components/google/_generated/component.js").ComponentApi<"authGoogle">;
+  mcp: import("@convex-dev/mcp/_generated/component.js").ComponentApi<"mcp">;
   staticHosting: import("@convex-dev/static-hosting/_generated/component.js").ComponentApi<"staticHosting">;
 };

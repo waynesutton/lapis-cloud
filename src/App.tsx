@@ -1,4 +1,5 @@
-import { Navigate, Route, Routes } from "react-router-dom";
+import { lazy, Suspense } from "react";
+import { Navigate, Route, Routes, useMatch } from "react-router-dom";
 import { Authenticated, AuthLoading, Unauthenticated, useQuery } from "convex/react";
 import { useAuthActions } from "@convex-dev/auth/react";
 import { api } from "../convex/_generated/api";
@@ -6,6 +7,7 @@ import { Layout } from "./components/Layout";
 import { Skeleton } from "./components/ui";
 import { Landing } from "./pages/Landing";
 import { SignIn } from "./pages/SignIn";
+import { Connect } from "./pages/Connect";
 import { Overview } from "./pages/Overview";
 import { Chats } from "./pages/Chats";
 import { ChatDetail } from "./pages/ChatDetail";
@@ -17,11 +19,16 @@ import { Connectors } from "./pages/Connectors";
 import { Devices } from "./pages/Devices";
 import { SyncLog } from "./pages/SyncLog";
 import { Settings } from "./pages/Settings";
-import { Docs } from "./pages/Docs";
 import { Guide } from "./pages/Guide";
 import { Weekly } from "./pages/Weekly";
 
+const Docs = lazy(() => import("./pages/Docs"));
+
 export function App() {
+  // Public guides stay readable while the private session is loading.
+  if (useMatch("/docs/*")) {
+    return <Suspense fallback={<Skeleton lines={3} />}><Docs /></Suspense>;
+  }
   return (
     <>
       <AuthLoading>
@@ -34,8 +41,9 @@ export function App() {
       <Unauthenticated>
         <Routes>
           <Route path="/" element={<Landing />} />
-          <Route path="/docs" element={<Docs />} />
           <Route path="/signin" element={<SignIn />} />
+          {/* Keeps ?request= in the address bar so sign-in returns to it. */}
+          <Route path="/connect" element={<SignIn />} />
           <Route path="/signup" element={<Navigate to="/signin" replace />} />
           {/* Private links still go straight to sign-in. */}
           <Route path="*" element={<Navigate to="/signin" replace />} />
@@ -76,6 +84,7 @@ function OwnerGate() {
   }
   return (
     <Routes>
+      <Route path="connect" element={<Connect email={me.email} />} />
       <Route element={<Layout email={me.email} />}>
         <Route index element={<Overview />} />
         <Route path="chats" element={<Chats />} />
@@ -89,7 +98,6 @@ function OwnerGate() {
         <Route path="devices" element={<Devices />} />
         <Route path="sync-log" element={<SyncLog />} />
         <Route path="settings" element={<Settings />} />
-        <Route path="docs" element={<Docs signedIn />} />
         <Route path="guide" element={<Guide />} />
         <Route path="signin" element={<Navigate to="/" replace />} />
         <Route path="signup" element={<Navigate to="/" replace />} />

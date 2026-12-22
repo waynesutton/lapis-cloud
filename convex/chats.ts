@@ -74,7 +74,7 @@ export const searchMessages = query({
   },
 });
 
-function snippet(text: string, term: string) {
+export function snippet(text: string, term: string) {
   const i = text.toLowerCase().indexOf(term.toLowerCase().split(/\s+/)[0] ?? "");
   const start = Math.max(0, i < 0 ? 0 : i - 80);
   return (start > 0 ? "…" : "") + text.slice(start, start + 240) + (text.length > start + 240 ? "…" : "");

@@ -16,7 +16,7 @@ How data moves from a Lapis One into Convex and back.
 
 ## Routes
 
-Static hosting serves the frontend at `/`. The device API uses `/api`. Convex Auth handles Google redirects at `/oauth/google/callback` on the deployment’s `convex.site` host.
+`convex/http.ts` owns the root. The device API uses `/api`, agents use `/mcp` and `/.well-known/oauth-*`, and every other GET goes to the static site. Convex Auth handles Google redirects at `/oauth/google/callback` on the deployment’s `convex.site` host.
 
 | Method | Path | Body or query |
 | --- | --- | --- |

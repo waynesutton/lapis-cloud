@@ -1,4 +1,4 @@
-/* Lapis Sync design tokens (from the Lapis UI reference). Light is the default. */
+/* Lapis Cloud design tokens (from the Lapis UI reference). Light is the default. */
 :root {
   --bg: #f6f5f1; --panel: #fff; --ink: #141414; --body: #3c3b38; --mut: #6b6a66;
   --line: #e4e2dc; --acc: #2f5bd3; --code: #14161a; --navbg: #fbfaf7; --hover: #efede7;
@@ -342,12 +342,10 @@ tr:last-child td { border-bottom: 0; }
   .input, .select, .textarea { font-size: 16px; }
 }
 
-.docs-public { padding: 28px 5vw 64px; max-width: 900px; margin: auto; }
-.docs { max-width: 70ch; margin: 24px auto; font-size: 16px; line-height: 1.65; overflow-wrap: anywhere; }
-.docs section { border-top: 1px solid var(--line); margin-top: 28px; padding-top: 24px; }
-.docs h2 { font-size: 21px; }
-.docs ol { padding-left: 1.4em; }
-.docs li + li { margin-top: 12px; }
-.docs code { background: var(--hover); color: var(--ink); font: 0.88em var(--mono); }
-.docs details { border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; margin-top: 8px; background: var(--panel); }
-.docs summary { cursor: pointer; font-weight: 600; color: var(--ink); }
+/* Agent access (Settings and /connect) */
+.agent-h { margin: 22px 0 6px; }
+.agent-h + p { margin-bottom: 10px; }
+.agent-fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; justify-items: start; }
+.agent-fieldset legend { padding: 0; margin-bottom: 8px; font-weight: 600; }
+.agent-scopes { margin: 6px 0 10px; padding-left: 20px; }
+.agent-code { font: 600 22px/1.2 var(--mono); letter-spacing: .08em; }

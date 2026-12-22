@@ -8,6 +8,7 @@
     "dev:backend": "convex dev",
     "build": "node scripts/copy-device.mjs && tsc -b && vite build",
     "typecheck": "tsc -b && tsc -p convex --noEmit",
+    "docs:check": "node scripts/check-pamir.mjs",
     "lint": "oxlint",
     "preview": "vite preview",
     "upload:dev": "npx @convex-dev/static-hosting upload --build",
@@ -16,6 +17,7 @@
   },
   "dependencies": {
     "@convex-dev/auth": "^2.1.0",
+    "@convex-dev/mcp": "^0.1.0",
     "@convex-dev/static-hosting": "^0.2.2",
     "convex": "^1.52.0",
     "lucide-react": "^1.94.0",

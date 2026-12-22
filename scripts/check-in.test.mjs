@@ -12,6 +12,7 @@ const vite = await createServer({
 });
 after(() => vite.close());
 process.env.ALLOWED_EMAILS = "owner@example.org";
+process.env.CONVEX_SITE_URL = "https://example.org";
 const { default: router } = await vite.ssrLoadModule("/convex/http.ts");
 const { authenticate, checkInDue, requestCheckIn } = await vite.ssrLoadModule("/convex/devices.ts");
 const { isLate } = await vite.ssrLoadModule("/src/lib/schedule.ts");
@@ -51,10 +52,10 @@ function fixture() {
   };
   const call = (body, token = credential) => {
     const method = body ? "POST" : "GET";
-    const [action] = router.lookup("/sync/check-in", method);
+    const [action] = router.lookup("/api/sync/check-in", method);
     return action._handler(
       ctx,
-      new Request("https://example.org/sync/check-in", {
+      new Request("https://example.org/api/sync/check-in", {
         method,
         headers: token ? { Authorization: "Bearer " + token } : {},
         body: JSON.stringify(body),

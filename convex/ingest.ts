@@ -15,7 +15,7 @@ function truncateUtf8(text: string): { text: string; truncated: boolean } {
   if (bytes.length <= MAX_TEXT_BYTES) return { text, truncated: false };
   // fatal:false drops a split multi-byte character at the cut.
   const head = new TextDecoder("utf-8", { fatal: false }).decode(bytes.slice(0, MAX_TEXT_BYTES)).replace(/\uFFFD$/, "");
-  return { text: head + "\n\n[truncated by Lapis Sync: message too large]", truncated: true };
+  return { text: head + "\n\n[truncated by Lapis Cloud: message too large]", truncated: true };
 }
 const SNAPSHOT_HISTORY = 20;
 const MAX_SKIPPED_STORED = 500;

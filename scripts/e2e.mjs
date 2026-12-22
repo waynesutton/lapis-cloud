@@ -18,7 +18,7 @@ const email = process.env.E2E_EMAIL;
 const password = process.env.E2E_PASSWORD;
 const setupCode = process.env.E2E_SETUP_CODE;
 if (!email || !password) throw new Error("Set E2E_EMAIL and E2E_PASSWORD");
-if (!CLOUD.includes(".convex.cloud") || envFile.CONVEX_DEPLOYMENT?.startsWith("prod:")) throw new Error("dev only");
+if (!/\.convex\.cloud|127\.0\.0\.1/.test(CLOUD) || envFile.CONVEX_DEPLOYMENT?.startsWith("prod:")) throw new Error("dev only");
 
 let failures = 0;
 function check(name, cond, extra = "") {

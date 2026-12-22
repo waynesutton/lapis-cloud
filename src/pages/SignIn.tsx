@@ -58,11 +58,15 @@ export function SignIn() {
   const canSignUp = options?.passwordSignUp ?? false;
   const creatingAccount = mode === "signup" && canSignUp;
 
+  // An agent waiting for approval sends people here with ?request=.
+  const connecting = window.location.pathname === "/connect";
+  const returnPath = connecting ? "/connect" + window.location.search : "/signin";
+
   async function startGoogle() {
     setError(null);
     setGooglePending(true);
     try {
-      const result = await googleSignIn({ redirectTo: window.location.origin + "/signin" });
+      const result = await googleSignIn({ redirectTo: window.location.origin + returnPath });
       if (result.status === "redirect") return;
       setError("Couldn’t start Google sign-in. Please try again.");
     } finally {
@@ -130,7 +134,7 @@ export function SignIn() {
         <div className="row spread">
           <div className="brand" style={{ padding: 0 }}>
             <img className="logo" src="/favicon.svg" alt="" />
-            <div className="brand-name">Lapis Sync</div>
+            <div className="brand-name">Lapis Cloud</div>
           </div>
           <ThemeToggle />
         </div>
@@ -138,7 +142,9 @@ export function SignIn() {
         <p className="sub">
           {creatingAccount
             ? "Use an email on this deployment's allowlist."
-            : "Private backup. Only approved accounts can sign in."}
+            : connecting
+              ? "Sign in to review an agent asking to read your backup."
+              : "Private backup. Only approved accounts can sign in."}
         </p>
         {google && !creatingAccount && (
           <button type="button" className="btn primary google-login" onClick={startGoogle} disabled={pending}>

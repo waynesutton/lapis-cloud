@@ -1,10 +1,10 @@
-# Lapis Sync files
+# Lapis Cloud files
 
 ## App icon and downloads
 
-- `index.html` sets crawler rules and share metadata for `public/lapis-sync-og.png`.
+- `index.html` sets crawler rules and share metadata for `public/lapis-cloud-og.png`.
 - `public/favicon.ico` and `public/apple-touch-icon.png` support browser tabs and home screens.
-- `public/icons.html` offers four PNG and SVG pairs and their ZIP in `public/icons/`.
+- `docs/cloud/device-icons.md` supplies previews and downloads to `src/pages/DocArticle.tsx`. The shared page at `public/icons.html` still offers four PNG and SVG pairs and their ZIP in `public/icons/`.
 
 - `public/favicon.svg` is the browser and sign-in icon. `public/lapis-sync.png` is the 512 px app icon.
 
@@ -25,10 +25,17 @@
 - `src/pages/Weekly.tsx` links activity bars to daily chats. `src/pages/SyncLog.tsx` expands detailed results for each run.
 - `src/components/ui.tsx` contains shared status labels and dialogs. `src/pages/Chats.tsx`, `Connectors.tsx` and `Guide.tsx` present the chat list, device connections and setup steps.
 
+## AI agent access (MCP)
+
+- `convex/mcp.ts` defines the six read-only tools, their permissions, and the approval, connection and token functions. `convex/mcpTools.ts` holds the internal queries behind them and rechecks the allowlist.
+- `convex/http.ts` serves `/mcp`, `/.well-known`, the device API under `/api` and the static site.
+- `src/pages/Connect.tsx` is the approval page. `src/components/AgentAccess.tsx` is the Settings section.
+- `scripts/mcp.test.mjs` checks tools and routes. `scripts/mcp-e2e.mjs` runs the live OAuth and token flow on dev.
+
 ## Public landing page
 
 - `src/App.tsx` routes signed-out visits to `/` to the landing page. Signed-in owners still see the overview.
-- `src/pages/Landing.tsx` links to sign-in and the optional `VITE_GALLERY_URL` link.
+- `src/pages/Landing.tsx` links to login, Cloud docs and the UI gallery. Forks can add an external resource.
 - `src/lib/siteConfig.ts` reads the optional `VITE_GALLERY_URL` and `VITE_LOGIN_NOTE`. `vite.config.ts` adds absolute share URLs when `VITE_PUBLIC_SITE_URL` is set.
 - `src/pages/landing.css` positions the text around the device on desktop and above and below it on phones.
 - `public/landing/` contains two generated Lapis One images, the VT323 font and its SIL Open Font License.
@@ -38,7 +45,10 @@
 - `convex/convex.config.ts` mounts the Google callback. `convex/auth.ts` sets the allowed return origin.
 - `convex/users.ts` and `convex/lib/google.ts` validate the email and match existing accounts.
 - `convex/lib/owner.ts` checks access for each protected request.
-- `src/pages/Docs.tsx` renders the public setup and recovery reference inside or outside the dashboard.
+- `src/pages/Docs.tsx` renders public search, the pinned Pamir link, guide navigation, screen previews and the gallery. `src/pages/DocArticle.tsx` renders Markdown, anchors and code samples. `src/pages/docs.css` styles light, dark and mobile layouts.
+- `docs/cloud/*.md` supplies the public pages and raw Markdown emitted by `vite.config.ts`. The index defines navigation. `public/docs/screens/` holds the simulated 1-bit frames.
+- `scripts/check-pamir.mjs` compares the official index and full reference against `docs/pamir.json`. Accepting a review updates the fingerprints and official directory.
+- `scripts/cloud-docs.test.mjs` checks the public page index, internal links, code languages and frame dimensions.
 - `src/pages/SignIn.tsx` shows Google login when it is configured, the password form, and account creation when registration and a private setup code are configured.
 - `convex/access.ts` `signInOptions` tells the sign-in screen which options are on.
 - `scripts/google-login.test.mjs` tests the access rules with local fixtures.
