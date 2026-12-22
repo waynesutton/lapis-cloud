@@ -24,6 +24,19 @@ export const INSTALL_COMMAND = `mkdir -p ~/projects/lapis-sync/scripts ~/project
 /** Updates the scripts, turns on the nightly file and settings timer, and runs it once now. */
 export const DAILY_BACKUP_COMMAND = `${INSTALL_COMMAND} > /dev/null && mkdir -p ~/.config/systemd/user && cd ~/.config/systemd/user && curl -fsSL --remote-name-all "${SITE_URL}/device/lapis-backup.service" "${SITE_URL}/device/lapis-backup.timer" && systemctl --user daemon-reload && systemctl --user enable --now lapis-backup.timer && systemctl --user start --no-block lapis-backup.service && echo started`;
 
+/**
+ * Brings one project folder back. Without --yes the script fills in missing
+ * files and keeps any file that already exists with different contents. The
+ * empty input stops it waiting for an answer nobody can type.
+ * Null when a name isn't safe to put in a shell command.
+ */
+export function restoreFolderMessage(workspace: string, deviceSlug: string): string | null {
+  if (!/^workspace-[\w-]+$/.test(workspace) || !/^[\w-]+$/.test(deviceSlug)) return null;
+  return lapisChatMessage(
+    `${INSTALL_COMMAND} > /dev/null && python3 ~/projects/lapis-sync/scripts/restore.py --files --workspace ${workspace} --device ${deviceSlug} < /dev/null`,
+  );
+}
+
 // Manual and scheduled sync use the same instructions after setup.
 export const SYNC_MESSAGE = `[[LAPIS_SYNC_INTERNAL]]
 Follow the instructions in ~/projects/lapis-sync/scripts/sync_prompt.md silently in this run. Keep required approvals. Send no progress or success messages. Report failures only as directed in that file.`;

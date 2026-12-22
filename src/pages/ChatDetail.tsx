@@ -6,6 +6,7 @@ import type { Id } from "../../convex/_generated/dataModel";
 import { api } from "../../convex/_generated/api";
 import { CopyButton, Empty, PageHead, Pill, Skeleton, Time } from "../components/ui";
 import { QueryBoundary } from "../components/QueryBoundary";
+import { InfoTip } from "../components/Tooltip";
 import { formatDateTime } from "../lib/format";
 import { useNow } from "../lib/useNow";
 
@@ -60,16 +61,31 @@ function ChatDetailInner({ id }: { id: string }) {
       />
       <section className="panel" aria-label="Chat details" style={{ marginBottom: 16 }}>
         <dl className="kv">
-          <dt>Session id</dt>
+          <dt>
+                  <span className="with-tip">
+                    Session id
+                    <InfoTip about="Session id">The Lapis’s own name for this chat. Useful when you ask the Lapis about it.</InfoTip>
+                  </span>
+                </dt>
           <dd className="row">
             <code>{session.externalId}</code>
             <CopyButton text={session.externalId} label="Copy id" />
           </dd>
           {session.cwd && (
             <>
-              <dt>Working dir</dt>
+              <dt>
+                <span className="with-tip">
+                  Project folder
+                  <InfoTip about="the project folder">Where the Lapis kept this chat’s files.</InfoTip>
+                </span>
+              </dt>
               <dd>
                 <code>{session.cwd}</code>
+                {session.workspace?.startsWith("workspace-") && (
+                  <Link className="chat-files" to={`/files?folder=${encodeURIComponent(session.workspace)}&device=${session.deviceId}`}>
+                    See its files
+                  </Link>
+                )}
               </dd>
             </>
           )}
@@ -98,7 +114,12 @@ function ChatDetailInner({ id }: { id: string }) {
                   <span className="meta" style={{ margin: 0 }}>
                     <span>#{m.seq}</span>
                     <time dateTime={new Date(m.sourceCreatedAt).toISOString()}>{formatDateTime(m.sourceCreatedAt)}</time>
-                    {m.truncated && <span>truncated</span>}
+                    {m.truncated && (
+                      <span className="with-tip">
+                        shortened
+                        <InfoTip about="shortened messages">This message was too long to store in full. The Lapis has all of it.</InfoTip>
+                      </span>
+                    )}
                   </span>
                   <span style={{ marginLeft: "auto" }}>
                     <CopyButton text={m.text} />

@@ -10,13 +10,14 @@ function inline(text: string): ReactNode[] {
 }
 
 /**
- * Headings, bullets, numbered lists and paragraphs: the Markdown a Lapis
+ * Headings, bullets, numbered lists, code blocks and paragraphs: the Markdown a Lapis
  * answer uses. Small on purpose, so the app needs no Markdown package.
  */
 export function Markdown({ text }: { text: string }) {
   const blocks: ReactNode[] = [];
   let list: { ordered: boolean; items: string[] } | null = null;
   let para: string[] = [];
+  let code: string[] | null = null;
   const flush = () => {
     if (para.length) blocks.push(<p key={blocks.length}>{inline(para.join(" "))}</p>);
     para = [];
@@ -28,6 +29,16 @@ export function Markdown({ text }: { text: string }) {
   };
   for (const raw of text.split("\n")) {
     const line = raw.trim();
+    if (line.startsWith("```")) {
+      flush();
+      if (code) blocks.push(<pre key={blocks.length}>{code.join("\n")}</pre>);
+      code = code ? null : [];
+      continue;
+    }
+    if (code) {
+      code.push(raw);
+      continue;
+    }
     const heading = /^(#{1,4})\s+(.*)$/.exec(line);
     const bullet = /^[-*•]\s+(.*)$/.exec(line);
     const numbered = /^\d+[.)]\s+(.*)$/.exec(line);
@@ -49,5 +60,7 @@ export function Markdown({ text }: { text: string }) {
     }
   }
   flush();
+  // A block nobody closed still shows.
+  if (code?.length) blocks.push(<pre key={blocks.length}>{code.join("\n")}</pre>);
   return <div className="md">{blocks}</div>;
 }

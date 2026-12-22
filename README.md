@@ -180,6 +180,7 @@ The Convex free plan includes about 0.5 GB of database storage and 1 GB of file 
 ## Export, delete and restore
 
 - Full export of everything in the deployment: `npx convex export --path lapis-sync-backup.zip`
+- Download a project folder, or every folder, as a zip from Files. **Restore to Lapis** on a folder copies a message that puts its missing files back.
 - Restore onto a Lapis: see the checklist in Settings in the UI and in [device/README.md](device/README.md). Lapis Heap is read-only, so chats come back as `chats-export.md` and `.json` files plus this UI, not as a re-import.
 - Delete everything: delete the project in the Convex dashboard.
 

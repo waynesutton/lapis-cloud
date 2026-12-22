@@ -1,6 +1,7 @@
 import { useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import { CodeBlock, Note, PageHead, Pill, Skeleton, Time } from "../components/ui";
+import { InfoTip } from "../components/Tooltip";
 import { APPLY_MESSAGE } from "../lib/lapisChat";
 import { useNow } from "../lib/useNow";
 import { useDevicePicker } from "./Device";
@@ -42,7 +43,12 @@ export function Connectors() {
                   <dl className="kv">
                     <dt>Account</dt>
                     <dd>{c.accountLabel || "n/a"}</dd>
-                    <dt>Services</dt>
+                    <dt>
+                      <span className="with-tip">
+                        Services
+                        <InfoTip about="services">What the Lapis can reach through this account.</InfoTip>
+                      </span>
+                    </dt>
                     <dd>{c.services.length ? c.services.join(", ") : "none"}</dd>
                     <dt>Status</dt>
                     <dd>{c.status || "n/a"}</dd>

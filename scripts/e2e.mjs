@@ -2,7 +2,10 @@
 // Usage: E2E_EMAIL=... E2E_PASSWORD=... node scripts/e2e.mjs
 // E2E_EMAIL must be in the dev deployment's ALLOWED_EMAILS. Never run against prod.
 import { ConvexHttpClient } from "convex/browser";
-import { readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { createHash, randomUUID } from "node:crypto";
 
 const envFile = Object.fromEntries(
@@ -170,6 +173,47 @@ check("a good chat sync doesn't hide a failed file backup", (await mine()).statu
 const fixed = await post("/sync/runs/start", { kind: "files" });
 await post("/sync/runs/finish", { runId: fixed.body.runId, status: "ok" });
 check("the next good file backup clears it", (await mine()).status === "ok");
+
+// 11aa. Files page: folder names, filters, previews and zips.
+const addFile = async (path, mime, body, kind = "workspace") => {
+  const data = Buffer.from(body);
+  const u = await post("/sync/files/upload-url", {});
+  const s = await fetch(u.body.uploadUrl, { method: "POST", headers: { "Content-Type": mime }, body: data }).then((r) => r.json());
+  const first = path.split("/")[0];
+  return await post("/sync/files/commit", { batchId: `${path}-${slug}`, files: [{ path, name: path.split("/").pop(), mime, size: data.length, sha256: createHash("sha256").update(data).digest("hex"), storageId: s.storageId, kind, workspace: first.startsWith("workspace-") ? first : null, capturedAt: now + 1000 }] });
+};
+await addFile("workspace-7/pic.png", "image/png", `png ${slug}`, "output");
+await addFile("workspace-7/app.py", "text/x-python", `py ${slug}`);
+await addFile("workspace-8/quartzite.md", "text/markdown", `md ${slug}`);
+await addFile("lapis-sync/snapshots/scheduler.json", "application/json", `{"s":"${slug}"}`, "config");
+const folders = await client.query("files:workspaces", { deviceId: dev.deviceId });
+const seven = folders.find((f) => f.workspace === "workspace-7");
+check("a folder carries its chat title and counts", seven?.title === "Unicode test ✓ café" && seven.files === 3 && seven.images === 1, JSON.stringify(seven));
+check("folders without a chat still list", folders.find((f) => f.workspace === "workspace-8")?.title === null && folders.some((f) => f.workspace === "(none)"));
+const paths = async (args) => (await client.query("files:list", { paginationOpts: { numItems: 50, cursor: null }, deviceId: dev.deviceId, ...args })).page.map((f) => f.path);
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+check("one folder lists in path order", same(await paths({ workspace: "workspace-7" }), ["workspace-7/app.py", "workspace-7/notes/readme.md", "workspace-7/pic.png"]));
+check("files outside a folder have their own view", same(await paths({ workspace: "(none)" }), ["lapis-sync/snapshots/scheduler.json"]));
+check("type filters", same(await paths({ type: "image" }), ["workspace-7/pic.png"]) && same(await paths({ type: "document" }), ["workspace-8/quartzite.md"]) && (await paths({ type: "code" })).length === 3 && (await paths({ type: "other" })).length === 0 && (await paths({ type: "media" })).length === 0);
+check("folder, type and source filters combine", same(await paths({ workspace: "workspace-7", type: "code" }), ["workspace-7/app.py", "workspace-7/notes/readme.md"]) && same(await paths({ workspace: "workspace-7", kind: "output" }), ["workspace-7/pic.png"]));
+check("search stays inside the open folder", (await paths({ search: "quartzite" })).length === 1 && (await paths({ search: "quartzite", workspace: "workspace-7" })).length === 0);
+const zipped = await client.query("files:zipPage", { deviceId: dev.deviceId, workspace: "workspace-7", cursor: null });
+check("a folder zip gets every file and nothing else", zipped.isDone && zipped.files.length === 3 && (await client.query("files:zipPage", { deviceId: dev.deviceId, cursor: null })).files.length === 5);
+const zipBody = await fetch(zipped.files[0].url, { headers: { Origin: "https://example.org" } });
+check("the browser may read the stored bytes", (await zipBody.text()) === `py ${slug}` && !!zipBody.headers.get("access-control-allow-origin"));
+check("signed-out visitors can't list or zip files", await Promise.all([anon.query("files:zipPage", { deviceId: dev.deviceId, cursor: null }), anon.query("files:workspaces", {})]).then(() => false, () => true));
+
+// 11ab. restore.py brings back one folder and keeps local changes.
+const home = mkdtempSync(join(tmpdir(), "lapis-restore-"));
+const restore = (...args) => spawnSync("python3", ["device/restore.py", ...args], { encoding: "utf8", input: "", env: { ...process.env, LAPIS_SYNC_HOME: join(home, "lapis-sync"), CONVEX_HTTP_URL: API.replace("127.0.0.1", "localhost"), LAPIS_SYNC_TOKEN: dev.token } });
+const one = restore("--files", "--workspace", "workspace-7", "--device", slug, "--target", home);
+check("restore.py restores one folder", one.status === 0 && readFileSync(join(home, "workspace-7/app.py"), "utf8") === `py ${slug}` && !existsSync(join(home, "workspace-8")), one.stdout.slice(-120) + one.stderr.slice(-200));
+writeFileSync(join(home, "workspace-7/app.py"), "my edit");
+rmSync(join(home, "workspace-7/pic.png"));
+const again = restore("--files", "--workspace", "workspace-7", "--device", slug, "--target", home);
+check("restore.py fills gaps and keeps changed files", again.status === 0 && readFileSync(join(home, "workspace-7/app.py"), "utf8") === "my edit" && existsSync(join(home, "workspace-7/pic.png")), again.stdout.slice(-120));
+check("restore.py reports an unknown folder", restore("--files", "--workspace", "workspace-nope", "--target", home).status === 1);
+rmSync(home, { recursive: true });
 
 // 11b. Oversized CJK message is truncated by bytes, not a 500.
 const bigText = "中".repeat(500_000); // ~1.5 MB of UTF-8

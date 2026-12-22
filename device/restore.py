@@ -7,6 +7,7 @@ Usage:
   python3 restore.py --files [--yes]           download files into --target (default ~/projects)
   python3 restore.py --snapshots               write restore/snapshots/*.json, scheduler-tasks.json, README.txt
   python3 restore.py --chats                   write restore/chats-export.json and .md
+  --workspace <name>                           only this project folder (with --list, --dry-run or --files)
   --device <slug>                              restore another device's backup (default: this device)
 
 Lapis Heap is read-only, so chats come back as export files, not as live chats.
@@ -291,6 +292,7 @@ def main():
     ap.add_argument("--snapshots", action="store_true", help="write settings snapshots and task list")
     ap.add_argument("--chats", action="store_true", help="write chat export files")
     ap.add_argument("--device", help="device slug to restore from (default: this device)")
+    ap.add_argument("--workspace", help="only this project folder, for example workspace-1a2b3c")
     ap.add_argument("--target", default=None, help="where files go (default ~/projects)")
     ap.add_argument("--yes", action="store_true", help="overwrite changed files without asking")
     args = ap.parse_args()
@@ -308,6 +310,11 @@ def main():
             slug = (client.get("/sync/state").get("device") or {}).get("slug")
         if args.list or args.dry_run or args.files:
             slug, files = fetch_manifest(client, args.device)
+            if args.workspace:
+                files = [f for f in files if f.get("workspace") == args.workspace]
+                if not files:
+                    print("error: no backed-up files in %s for device %s" % (args.workspace, slug), file=sys.stderr)
+                    return 1
             if args.list:
                 cmd_list(client, args.device, files, slug)
             if args.dry_run or args.files:

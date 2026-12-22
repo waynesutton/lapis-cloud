@@ -43,7 +43,7 @@ export function MonthCalendar({
   return (
     <div className={`cal cal-${size}`}>
       <div className="cal-head">
-        <button type="button" className="icon-btn" onClick={() => shift(-1)} aria-label="Previous month">
+        <button type="button" className="icon-btn" onClick={() => shift(-1)} aria-label="Previous month" data-tip="Previous month">
           <ChevronLeft size={16} />
         </button>
         <div className="cal-title" aria-live="polite">
@@ -52,7 +52,7 @@ export function MonthCalendar({
         <button type="button" className="btn sm" onClick={() => onMonthChange(new Date())}>
           Today
         </button>
-        <button type="button" className="icon-btn" onClick={() => shift(1)} aria-label="Next month">
+        <button type="button" className="icon-btn" onClick={() => shift(1)} aria-label="Next month" data-tip="Next month">
           <ChevronRight size={16} />
         </button>
       </div>

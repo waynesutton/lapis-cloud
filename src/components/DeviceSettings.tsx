@@ -7,6 +7,7 @@ import type { FunctionReturnType } from "convex/server";
 import { diskSize } from "../lib/format";
 import { useNow } from "../lib/useNow";
 import { NightlyBackup } from "./NightlyBackup";
+import { InfoTip } from "./Tooltip";
 import { ErrorBanner, Skeleton, Time } from "./ui";
 
 export function DeviceSettings() {
@@ -81,7 +82,12 @@ function DeviceReading({ device }: { device: Device }) {
         <div>
           <h3>Check-in</h3>
           <dl className="balance-list">
-            <dt>Last check-in</dt>
+            <dt>
+                  <span className="with-tip">
+                    Last check-in
+                    <InfoTip about="Last check-in">The last time the Lapis contacted this site, even with nothing to back up.</InfoTip>
+                  </span>
+                </dt>
             <dd>
               <Time ts={device.lastSeenAt} now={now} />
             </dd>
@@ -112,11 +118,21 @@ function DeviceReading({ device }: { device: Device }) {
               <dl className="balance-list">
                 <dt>NVMe SSD capacity</dt>
                 <dd>{storage.ssdBytes ? diskSize(storage.ssdBytes) : "Unavailable"}</dd>
-                <dt>Combined capacity</dt>
+                <dt>
+                  <span className="with-tip">
+                    Combined capacity
+                    <InfoTip about="Combined capacity">The SSD and the built-in storage, which the Lapis joins into one volume.</InfoTip>
+                  </span>
+                </dt>
                 <dd>{diskSize(storage.totalBytes)}</dd>
                 <dt>Used</dt>
                 <dd>{diskSize(storage.usedBytes)}</dd>
-                <dt>Reserved</dt>
+                <dt>
+                  <span className="with-tip">
+                    Reserved
+                    <InfoTip about="Reserved">Space the file system keeps for itself. Files can’t use it.</InfoTip>
+                  </span>
+                </dt>
                 <dd>{diskSize(storage.totalBytes - storage.usedBytes - storage.availableBytes)}</dd>
                 <dt>Available</dt>
                 <dd>{diskSize(storage.availableBytes)}</dd>

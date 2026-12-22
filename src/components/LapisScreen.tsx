@@ -84,7 +84,7 @@ export function LapisScreen() {
               className="pixel-column"
               aria-pressed={selected._id === run._id}
               aria-label={description}
-              title={description}
+              data-tip={description}
               onClick={() => setSelection(run._id)}
             >
               <span className="pixel-track" aria-hidden="true">

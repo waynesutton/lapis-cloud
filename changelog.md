@@ -4,6 +4,11 @@
 
 ### Added
 
+- Files opens as a list of project folders, each named after the chat that made it. Open one to browse, download it as a zip, or copy a message that tells the Lapis to put it back.
+- Image thumbnails and type labels such as md, png and py. Click a file to preview images, Markdown, code, text, audio and video.
+- Download all saves the listed folders as one zip, up to 1 GB. The browser builds it.
+- `restore.py --workspace <name>` restores a single project folder.
+- Tooltips across the dashboard on hover, keyboard focus and tap.
 - Optional nightly timer on the Lapis that backs up settings and new or changed files. It opens no chat. Settings has an on/off switch and a choice of every night, every 3 days or weekly.
 - Overview shows separate dates for chats, files and settings. One reminder goes out when files stop backing up.
 - Connect Claude, ChatGPT, Cursor and other MCP clients to the backup with OAuth or a token. Access is read-only. Settings lists connected agents and disconnects them.
@@ -27,6 +32,10 @@
 
 ### Fixed
 
+- File downloads save the file instead of opening it in the tab.
+- Search and source filters on Files stay inside the open folder.
+- Table headings no longer break in the middle of a word.
+- Dropdowns and search boxes have room around their icons.
 - The device API tells the Lapis to wait 60 seconds before retrying a rate-limited request.
 
 ### Changed

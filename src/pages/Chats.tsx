@@ -139,7 +139,7 @@ export function Chats() {
               </div>
               {snippets?.[s._id] && <div className="snippet">{snippets[s._id]}</div>}
               <div className="meta">
-                {s.workspace && <span>{s.workspace}</span>}
+                {s.workspace && !s.workspace.startsWith("workspace-") && <span>{s.workspace}</span>}
                 <span>{s.messageCount} msgs</span>
                 <Time ts={s.lastMessageAt ?? s.sourceUpdatedAt} now={now} />
               </div>

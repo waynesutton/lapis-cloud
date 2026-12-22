@@ -22,6 +22,18 @@ Run `python3 restore.py --files` to restore files. Review the confirmation befor
 
 Run `python3 restore.py --chats` for JSON and Markdown exports. Restored conversations stay in export files. Run `python3 restore.py --snapshots` for saved settings and scheduler data. Review these before applying changes.
 
+## Recover one project
+
+Each chat on the Lapis works in its own folder, named `workspace-` plus an ID. Open [Files](/files) to find a folder by its chat title. **Download zip** saves a copy to your computer. **Restore to Lapis** gives you a message to paste into a new Lapis chat.
+
+You can run the same restore from the scripts directory. Copy the folder name from Files.
+
+```sh
+python3 restore.py --files --workspace <folder-name>
+```
+
+Missing files come back, and you’re asked before a changed file is replaced. Keys and passwords were removed before upload, so you may need to add them again.
+
 ## If you lost a device
 
 Revoke its token in [Devices & tokens](/devices) and issue a new one. Each valid device token can read all backups on its deployment.

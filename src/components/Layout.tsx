@@ -26,6 +26,7 @@ import {
 import { GALLERY_URL } from "../lib/siteConfig";
 import { useTheme, type ThemePref } from "../lib/theme";
 import { QueryBoundary } from "./QueryBoundary";
+import { TooltipLayer } from "./Tooltip";
 
 const SECTIONS = [
   {
@@ -85,7 +86,7 @@ function Brand() {
 
 function ChatSearch() {
   return (
-    <Link className="icon-btn" to="/chats#chat-search" aria-label="Search chats" title="Search chats">
+    <Link className="icon-btn" to="/chats#chat-search" aria-label="Search chats" data-tip="Search chats">
       <Search size={18} />
     </Link>
   );
@@ -111,7 +112,7 @@ function Navigation({ email, close, collapsed, toggle }: NavigationProps) {
             className="icon-btn rail-toggle"
             onClick={toggle}
             aria-label={panelAction}
-            title={panelAction}
+            data-tip={panelAction}
             aria-expanded={!collapsed}
           >
             <PanelLeft size={18} />
@@ -119,7 +120,7 @@ function Navigation({ email, close, collapsed, toggle }: NavigationProps) {
         )}
       </div>
       <nav aria-label="Main navigation">
-        <NavLink to="/send" className="btn primary send-link" title="Send to Lapis" aria-label="Send to Lapis">
+        <NavLink to="/send" className="btn primary send-link" data-tip={collapsed ? "Send to Lapis" : undefined} aria-label="Send to Lapis">
           <Send size={18} />
           <span>Send to Lapis</span>
         </NavLink>
@@ -140,14 +141,14 @@ function Navigation({ email, close, collapsed, toggle }: NavigationProps) {
                     href={l.href}
                     onClick={close}
                     aria-label={l.label}
-                    title={l.label}
+                    data-tip={collapsed ? l.label : undefined}
                     target="_blank"
                     rel="noopener noreferrer"
                   >
                     {content}
                   </a>
                 ) : (
-                  <NavLink key={l.to} to={l.to!} aria-label={l.label} title={l.label} end={"end" in l ? l.end : false}>
+                  <NavLink key={l.to} to={l.to!} aria-label={l.label} data-tip={collapsed ? l.label : undefined} end={"end" in l ? l.end : false}>
                     {content}
                   </NavLink>
                 );
@@ -162,10 +163,10 @@ function Navigation({ email, close, collapsed, toggle }: NavigationProps) {
           <span className="avatar" aria-hidden="true">
             {email.slice(0, 1).toUpperCase()}
           </span>
-          <span className="who" title={email}>
+          <span className="who" data-tip={email}>
             {email}
           </span>
-          <button className="icon-btn" aria-label="Sign out" title="Sign out" onClick={() => void signOut()}>
+          <button className="icon-btn" aria-label="Sign out" data-tip="Sign out" onClick={() => void signOut()}>
             <LogOut size={17} />
           </button>
         </div>
@@ -196,7 +197,7 @@ export function Layout({ email }: { email: string }) {
 
   return (
     <div className="shell" data-collapsed={collapsed}>
-      <aside className="sidebar" aria-label="Main navigation">
+      <aside className="sidebar" aria-label="Main navigation" data-tip-side={collapsed ? "right" : undefined}>
         <Navigation email={email} collapsed={collapsed} toggle={() => setCollapsed(!collapsed)} />
       </aside>
       <dialog
@@ -230,6 +231,7 @@ export function Layout({ email }: { email: string }) {
           </QueryBoundary>
         </main>
       </div>
+      <TooltipLayer />
     </div>
   );
 }

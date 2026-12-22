@@ -193,7 +193,7 @@ Use this after a reset or on a new Lapis.
    python3 ~/projects/lapis-sync/scripts/restore.py --files --device <slug>
    ```
 
-   Files go under `~/projects` (change it with `--target`). Each download is checked against its sha256. Identical files are skipped. You are asked before any file is overwritten. Add `--yes` to overwrite without asking. Paths that try to leave the target folder are rejected.
+   Files go under `~/projects` (change it with `--target`). Each download is checked against its sha256. Identical files are skipped. You are asked before any file is overwritten. Add `--yes` to overwrite without asking. Paths that try to leave the target folder are rejected. Add `--workspace <folder-name>` to restore one project folder.
 6. Get the settings notes:
 
    ```sh

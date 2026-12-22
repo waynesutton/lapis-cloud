@@ -6,6 +6,8 @@
 
 ## Completed
 
+- [x] 2026-12-22 09:09 UTC Files page with project folders, thumbnails, type labels, previews, zip downloads and a restore message, plus tooltips across the dashboard. All 38 tests and 51 checks on an isolated backend passed.
+
 - [x] 2026-12-22 08:39 UTC Added a 60-second retry delay to device rate limit responses. All 33 tests passed.
 
 - [x] 2026-12-22 08:30 UTC Nightly file and settings backup with an on/off switch and frequency in Settings, separate backup dates, chat redaction and private device folders. Deployed. Verified 38 device API checks and 25 MCP checks on an isolated backend, 32 repo tests, and the switch in the browser on desktop and at 320px.

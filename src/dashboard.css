@@ -110,7 +110,28 @@ body:has(.drawer[open]) { overflow: hidden; }
 .shell .btn:active:not(:disabled), .shell .icon-btn:active:not(:disabled) { transform: translateY(1px); }
 .shell .btn svg, .shell .action-link svg { flex: none; }
 .shell :is(.input,.textarea,.select) { min-height: 42px; background: var(--navbg); border-color: var(--control); border-radius: 10px; max-width: 100%; }
-.shell .toolbar .input { flex: 1 1 230px; }
+/* Keep the native picker and reserve the same space for its arrow across browsers. */
+.shell .select:not(.time-part) {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%237c7972' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  padding-inline: 14px 38px;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.shell .select:enabled:hover, .shell .toolbar .input:hover { border-color: var(--mut); }
+.shell .toolbar .input {
+  flex: 1 1 230px;
+  padding-left: 38px;
+  background: var(--navbg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%237c7972' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='7'/%3E%3Cpath d='M16 16l5 5'/%3E%3C/svg%3E") no-repeat 12px center;
+}
+.shell .toolbar .select { max-width: 20rem; }
+.shell .toolbar .seg button { min-height: 34px; }
+@media (forced-colors: active) {
+  .shell .select:not(.time-part) { appearance: auto; background-image: none; padding-right: 10px; }
+  .shell .toolbar .input { background-image: none; padding-left: 12px; }
+}
 .shell .seg { gap: 2px; padding: 4px; background: var(--hover); border: none; border-radius: 13px; flex-wrap: wrap; overflow: visible; }
 .shell .seg button { justify-content: center; padding: 6px 10px; font-size: 14px; border-radius: 9px; min-height: 32px; color: var(--mut); background: transparent; }
 .shell .seg button:hover { color: var(--ink); }
@@ -145,6 +166,8 @@ body:has(.drawer[open]) { overflow: hidden; }
 .shell .msg:target { background: var(--srcbg); border-radius: var(--key); padding-inline: 12px; }
 .shell .table-wrap { scrollbar-width: thin; }
 .shell th, .shell .table-wrap td[data-label]::before { font-size: 14px; text-transform: none; letter-spacing: normal; font-weight: 400; }
+/* The shell breaks long words anywhere. Headings and dates are never that long, so keep them whole. */
+.shell th, .shell td time { white-space: nowrap; }
 .shell :is(td,th) { padding: 12px 8px; border-color: var(--line); vertical-align: middle; }
 .shell tr:hover td { background: var(--stage); }
 .shell .table-wrap tr:last-child td { border-bottom: none; }
@@ -265,7 +288,11 @@ body:has(.drawer[open]) { overflow: hidden; }
   .shell .btn.sm, .shell .seg button { min-height: 36px; }
   .shell .chip { padding-inline: 8px; }
   .shell .seg button { padding: 6px 8px; }
-  .shell .toolbar .input { max-width: 100%; }
+  .shell .toolbar .input { flex-basis: 100%; max-width: 100%; }
+  .shell .toolbar .select { flex: 1 1 0; max-width: 100%; }
+  .shell .toolbar :is(.input,.select) { min-height: 44px; }
+  .shell .toolbar .seg { flex: 1 0 auto; }
+  .shell .toolbar .seg button { flex: 1; }
   .shell .table-wrap td { padding: 4px 0; }
   .shell .table-wrap td[data-label] { grid-template-columns: 96px minmax(0,1fr); gap: 8px; }
   .shell .table-wrap td[data-label]:first-child { font-weight: 700; }
@@ -352,3 +379,114 @@ body:has(.drawer[open]) { overflow: hidden; }
 .switch[aria-checked="true"] .switch-track { background: var(--acc); }
 .switch[aria-checked="true"] .switch-track::after { transform: translateX(20px); }
 @media (prefers-reduced-motion: reduce) { .switch-track, .switch-track::after { transition: none; } }
+
+/* Tooltips. One element for the whole app, drawn above dialogs. See components/Tooltip.tsx. */
+.shell .tip {
+  position: fixed; inset: auto; margin: 0; border: 0; width: max-content; max-width: min(280px, calc(100vw - 16px));
+  padding: 8px 12px; border-radius: 10px; background: var(--on); color: var(--onink);
+  font: 400 14px/1.4 var(--sans); text-align: left; overflow-wrap: anywhere;
+}
+.shell .info-tip {
+  display: inline-grid; place-items: center; width: 24px; height: 24px; margin: -4px 0; padding: 0; border: 0; border-radius: 50%;
+  background: none; color: var(--mut); cursor: help; flex: none; vertical-align: middle;
+}
+.shell .info-tip:hover, .shell .info-tip:focus-visible { color: var(--ink); background: var(--hover); }
+.with-tip { display: inline-flex; align-items: center; gap: 2px; }
+
+/* Files. Fixed columns keep dates and sizes on one line and give the rest to the name. */
+.last-backup { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin: -8px 0 20px; color: var(--mut); }
+.last-backup .action-link { min-height: 28px; }
+.last-backup-error { margin: -8px 0 20px; }
+.shell .files-view { margin-bottom: 14px; }
+.zip-status {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; padding: 12px 16px;
+  background: var(--srcbg); color: var(--srcink); border-radius: var(--key);
+}
+.zip-status .btn { flex: none; }
+.content > .alert { margin-bottom: 14px; }
+.folder-head { margin-bottom: 20px; }
+.folder-title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; }
+.folder-title h2 { flex: 1 1 280px; min-width: 0; text-wrap: balance; }
+.shell .folder-head .meta { align-items: center; margin-top: 8px; }
+.folder-id { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-width: 0; }
+.files-table table { table-layout: fixed; }
+.files-table .col-type { width: 136px; }
+.files-table .col-size { width: 92px; }
+.files-table .col-count { width: 84px; }
+.files-table .col-saved { width: 128px; }
+.files-table .col-action { width: 56px; }
+.files-table .col-actions { width: 96px; }
+.shell .files-table :is(td,th) { white-space: nowrap; }
+.shell .files-table td { padding-block: 8px; }
+.shell .files-table .num { padding-right: 16px; }
+.file-actions { text-align: right; }
+.file-actions .icon-btn { width: 36px; height: 36px; color: var(--mut); }
+.shell .file-actions .icon-btn:hover { color: var(--ink); }
+.shell .files-table .file-name :is(button,a) {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-width: 0; padding: 0; border: 0; border-radius: 8px;
+  background: none; color: var(--ink); text-align: left; text-decoration: none; cursor: pointer;
+}
+.shell .files-table .file-name :is(button,a):hover strong { text-decoration: underline; text-underline-offset: 3px; }
+.file-words { flex: 1; min-width: 0; display: grid; }
+.file-words > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file-words > span { color: var(--mut); }
+.file-tile {
+  flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 8px; overflow: hidden;
+  background: var(--stage); color: var(--mut); font-size: 12px; font-weight: 700; line-height: 1;
+}
+tr:hover .file-tile { background: var(--hover); }
+.file-tile[data-look="document"] { background: var(--srcbg); color: var(--srcink); }
+.file-tile img { width: 100%; height: 100%; object-fit: cover; background: #fff; border-radius: 8px; border: 1px solid var(--line); }
+.shell .sort { display: inline-flex; align-items: center; gap: 4px; min-height: 28px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
+.shell .sort:hover, .shell [aria-sort="ascending"] .sort, .shell [aria-sort="descending"] .sort { color: var(--ink); }
+.phone-only { display: none; }
+.table-foot { margin: 16px 0 0; }
+@media (max-width: 1160px) {
+  .files-table .col-type { width: 0; }
+  .shell .files-table .type-cell { display: none; }
+  .files-table col.col-type { display: none; }
+}
+
+/* Previews and long lists need more room than a form. */
+.shell .dialog.wide { width: min(880px, 100%); }
+.shell .dialog.wide h2 { overflow-wrap: anywhere; }
+.preview-path { margin: 0; color: var(--mut); }
+.shell .preview-meta { margin: 4px 0 16px; }
+.preview-body {
+  max-height: 60dvh; overflow: auto; overscroll-behavior: contain; padding: 16px; border-radius: var(--key); background: var(--stage);
+}
+.preview-body > p:only-child { margin: 0; }
+.preview-body pre { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink); font: 13px/1.6 var(--mono); }
+.preview-body img, .preview-body video { display: block; max-width: 100%; max-height: calc(60dvh - 32px); margin: 0 auto; border-radius: 6px; }
+.preview-body .md pre { margin: 0 0 12px; padding: 12px; border-radius: 8px; background: var(--panel); }
+.shell .preview-as { margin-bottom: 12px; }
+.preview-body audio { display: block; width: 100%; }
+.preview-nav { display: flex; gap: 4px; margin-right: auto; }
+.shell .dialog-actions .btn { min-height: 40px; }
+.skipped-list { max-height: 56dvh; overflow: auto; overscroll-behavior: contain; }
+.shell .restore-steps { gap: 12px; }
+.restore-steps p { margin: 0; }
+
+@media (max-width: 720px) {
+  .last-backup { margin-top: 0; }
+  /* Files keep their picture and name on one row, with size and date under them. */
+  .shell .files-table thead { display: none; }
+  .shell .files-table tr {
+    display: grid; grid-template-columns: auto auto minmax(0,1fr) auto; gap: 0 12px; align-items: center; padding: 10px 0;
+  }
+  .shell .files-table td { width: auto; padding: 0; color: var(--mut); }
+  .shell .files-table td.file-name { grid-column: 1 / 4; }
+  .shell .files-table td.file-actions { grid-area: 1 / 4; display: flex; }
+  .shell .files-table td.num { padding: 0; }
+  .shell .files-table td.num:not(.file-count ~ .num) { margin-left: 52px; }
+  .shell .file-actions .icon-btn { width: 44px; height: 44px; }
+  /* No hover here to show a cut-off name, so give it a second line. */
+  .file-words > strong { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: normal; overflow-wrap: anywhere; }
+  .folder-id code { display: none; }
+  .phone-only { display: inline; }
+  .folder-title .row { width: 100%; }
+  .folder-title .btn { flex: 1; }
+  .zip-status { flex-wrap: wrap; }
+  .preview-body { max-height: 52dvh; padding: 12px; }
+}
+.chat-files { margin-left: 12px; white-space: nowrap; }

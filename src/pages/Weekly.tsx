@@ -73,7 +73,8 @@ export function Weekly() {
   const started = chats.filter((c) => !c.carriedOver).length;
   const messages = chats.reduce((n, c) => n + c.messageCount, 0);
   const workspaces = new Map<string, number>();
-  for (const c of chats) if (c.workspace) workspaces.set(c.workspace, (workspaces.get(c.workspace) ?? 0) + 1);
+  // Most folders are one chat each with an id for a name, which says nothing here.
+  for (const c of chats) if (c.workspace && !c.workspace.startsWith("workspace-")) workspaces.set(c.workspace, (workspaces.get(c.workspace) ?? 0) + 1);
   const today = dateKey(new Date(now));
 
   async function ask() {
@@ -103,7 +104,7 @@ export function Weekly() {
           <div className="panel-head">
             <h2 id="days-h">Chats by day</h2>
             <div className="week-nav">
-              <button className="icon-btn" onClick={() => setOffset(offset - 1)} aria-label="Previous week">
+              <button className="icon-btn" onClick={() => setOffset(offset - 1)} aria-label="Previous week" data-tip="Previous week">
                 <ChevronLeft size={18} />
               </button>
               <div className="week-label" aria-live="polite">
@@ -117,6 +118,7 @@ export function Weekly() {
                 onClick={() => setOffset(offset + 1)}
                 disabled={offset >= 0}
                 aria-label="Next week"
+                data-tip="Next week"
               >
                 <ChevronRight size={18} />
               </button>

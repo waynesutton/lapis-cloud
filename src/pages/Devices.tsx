@@ -6,6 +6,7 @@ import { Plus } from "lucide-react";
 import type { Id } from "../../convex/_generated/dataModel";
 import { api } from "../../convex/_generated/api";
 import { CodeBlock, ConfirmDialog, Dialog, Empty, ErrorBanner, Note, PageHead, Pill, Skeleton, Time } from "../components/ui";
+import { InfoTip } from "../components/Tooltip";
 import { isLate, syncOption } from "../lib/schedule";
 import { useNow } from "../lib/useNow";
 import { SITE_URL } from "../lib/siteUrl";
@@ -80,11 +81,31 @@ export function Devices() {
               <thead>
                 <tr>
                   <th>Device</th>
-                  <th>Status</th>
-                  <th>Syncs</th>
+                  <th>
+                    <span className="with-tip">
+                      Status
+                      <InfoTip about="Status">Late means a chat sync is overdue. Error means the last backup failed.</InfoTip>
+                    </span>
+                  </th>
+                  <th>
+                    <span className="with-tip">
+                      Syncs
+                      <InfoTip about="Syncs">How often chats back up. Files and settings have their own schedule in Settings.</InfoTip>
+                    </span>
+                  </th>
                   <th>Token</th>
-                  <th>Last check-in</th>
-                  <th>Last sync</th>
+                  <th>
+                    <span className="with-tip">
+                      Last check-in
+                      <InfoTip about="Last check-in">The last time this device contacted the site for any reason, even with nothing to back up.</InfoTip>
+                    </span>
+                  </th>
+                  <th>
+                    <span className="with-tip">
+                      Last sync
+                      <InfoTip about="Last sync">The last successful chat backup.</InfoTip>
+                    </span>
+                  </th>
                   <th>
                     <span className="sr-only">Actions</span>
                   </th>
@@ -122,7 +143,7 @@ export function Devices() {
                           <Link to="/guide#step-8">{syncOption(d.syncEvery).short}</Link>
                         )}
                       </td>
-                      <td data-label="Token" className="mono">{d.tokenPrefix}…</td>
+                      <td data-label="Token" className="mono" style={{ whiteSpace: "nowrap" }}>{d.tokenPrefix}…</td>
                       <td data-label="Last check-in">
                         <Time ts={d.lastSeenAt} now={now} />
                       </td>
@@ -131,11 +152,11 @@ export function Devices() {
                       </td>
                       <td>
                         <div className="row" style={{ gap: 6, justifyContent: "flex-end" }}>
-                          <button className="btn sm" onClick={() => setConfirm({ kind: "rotate", id: d._id, name: d.name })}>
+                          <button className="btn sm" data-tip="Make a new token. The old one stops working." onClick={() => setConfirm({ kind: "rotate", id: d._id, name: d.name })}>
                             {d.revokedAt ? "New token" : "Rotate"}
                           </button>
                           {!d.revokedAt && (
-                            <button className="btn sm danger" onClick={() => setConfirm({ kind: "revoke", id: d._id, name: d.name })}>
+                            <button className="btn sm danger" data-tip="Block this device. Its backups stay." onClick={() => setConfirm({ kind: "revoke", id: d._id, name: d.name })}>
                               Revoke
                             </button>
                           )}

@@ -31,6 +31,14 @@
 - `src/pages/Weekly.tsx` links activity bars to daily chats. `src/pages/SyncLog.tsx` expands detailed results for each run.
 - `src/components/ui.tsx` contains shared status labels and dialogs. `src/pages/Chats.tsx`, `Connectors.tsx` and `Guide.tsx` present the chat list, device connections and setup steps.
 
+## Files and previews
+
+- `src/pages/Files.tsx` lists project folders and files, with search, filters, zip downloads and the restore message. The URL holds the open folder and filters.
+- `src/components/FilePreview.tsx` draws thumbnails, type labels and the preview dialog. `src/lib/files.ts` picks the type and fetches the bytes. Storage links never reach the page markup.
+- `src/lib/zip.ts` writes zips in the browser without a package.
+- `src/components/Tooltip.tsx` is the one tooltip for the app. Put `data-tip` on an element, or use `InfoTip` beside a word.
+- `scripts/files.test.mjs` covers file types, folder names, the restore message and the zip format.
+
 ## AI agent access (MCP)
 
 - `convex/mcp.ts` defines the six read-only tools, their permissions, and the approval, connection and token functions. `convex/mcpTools.ts` holds the internal queries behind them and rechecks the allowlist.

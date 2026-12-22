@@ -6,6 +6,7 @@ import { api } from "../../convex/_generated/api";
 import type { Doc, Id } from "../../convex/_generated/dataModel";
 import { ConfirmDialog, Dialog, Empty, LapisMessage, Note, PageHead, Pill, Skeleton, Time, errorText } from "../components/ui";
 import { DateTimePicker, MonthCalendar, TimePicker } from "../components/Calendar";
+import { InfoTip } from "../components/Tooltip";
 import {
   DAY_NAMES,
   DAY_SHORT,
@@ -532,7 +533,12 @@ export function Tasks() {
                         <td data-label="Status">
                           <div className="row" style={{ gap: 6 }}>
                             {t.enabled ? <Pill tone="ok">ON</Pill> : <Pill>PAUSED</Pill>}
-                            {waiting.length > 0 && <Pill tone="warn">CHANGE WAITING</Pill>}
+                            {waiting.length > 0 && (
+                              <span className="with-tip">
+                                <Pill tone="warn">CHANGE WAITING</Pill>
+                                <InfoTip about="waiting changes">Saved here. The Lapis applies it on its next check.</InfoTip>
+                              </span>
+                            )}
                           </div>
                         </td>
                         <td>

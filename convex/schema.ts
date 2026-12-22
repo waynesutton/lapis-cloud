@@ -141,6 +141,7 @@ export default defineSchema({
     .index("by_archived_updated", ["archived", "sourceUpdatedAt"])
     .index("by_device_archived_updated", ["deviceId", "archived", "sourceUpdatedAt"])
     .index("by_device_updated", ["deviceId", "sourceUpdatedAt"])
+    .index("by_device_workspace", ["deviceId", "workspace"])
     .searchIndex("search_title", {
       searchField: "title",
       filterFields: ["deviceId", "archived"],
@@ -180,8 +181,9 @@ export default defineSchema({
   })
     .index("by_device_path", ["deviceId", "path"])
     .index("by_device_sha", ["deviceId", "sha256"])
-    .index("by_device_kind", ["deviceId", "kind"])
-    .index("by_device_workspace", ["deviceId", "workspace"])
+    .index("by_device_workspace_path", ["deviceId", "workspace", "path"])
+    .index("by_captured", ["capturedAt"])
+    .index("by_device_captured", ["deviceId", "capturedAt"])
     .searchIndex("search_path", {
       searchField: "path",
       filterFields: ["deviceId", "kind"],

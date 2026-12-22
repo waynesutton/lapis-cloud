@@ -3,6 +3,7 @@ import { ChevronDown } from "lucide-react";
 import { useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import { Empty, PageHead, Skeleton, StatusPill, Time } from "../components/ui";
+import { InfoTip } from "../components/Tooltip";
 import { formatBytes, formatDateTime, formatDuration, formatNumber } from "../lib/format";
 import { useNow } from "../lib/useNow";
 
@@ -36,7 +37,7 @@ export function SyncLog() {
               <option value="">All runs</option>
               {KINDS.map((k) => (
                 <option key={k} value={k}>
-                  {k}
+                  {k[0].toUpperCase() + k.slice(1)}
                 </option>
               ))}
             </select>
@@ -55,12 +56,22 @@ export function SyncLog() {
                 <tr>
                   <th>Time</th>
                   <th>Device</th>
-                  <th>Kind</th>
+                  <th>
+                    <span className="with-tip">
+                      Kind
+                      <InfoTip about="Kind">What this run saved: chats, files, settings, scheduled tasks or connectors.</InfoTip>
+                    </span>
+                  </th>
                   <th>Status</th>
-                  <th className="num">Sessions</th>
+                  <th className="num">Chats</th>
                   <th className="num">Messages</th>
-                  <th className="num">Files</th>
-                  <th className="num">Bytes</th>
+                  <th className="num">
+                    <span className="with-tip">
+                      Files
+                      <InfoTip about="Files">New and changed files only. Unchanged files aren’t sent again.</InfoTip>
+                    </span>
+                  </th>
+                  <th className="num">Size</th>
                   <th className="num">Duration</th>
                 </tr>
               </thead>
@@ -106,7 +117,7 @@ export function SyncLog() {
                             </button>
                           </div>
                         </td>
-                        <td data-label="Sessions" className={r.sessions == null ? "num empty" : "num"}>
+                        <td data-label="Chats" className={r.sessions == null ? "num empty" : "num"}>
                           {r.sessions ?? ""}
                         </td>
                         <td data-label="Messages" className={r.messages == null ? "num empty" : "num"}>
@@ -115,7 +126,7 @@ export function SyncLog() {
                         <td data-label="Files" className={r.files == null ? "num empty" : "num"}>
                           {r.files ?? ""}
                         </td>
-                        <td data-label="Bytes" className={r.bytes != null ? "num" : "num empty"}>
+                        <td data-label="Size" className={r.bytes != null ? "num" : "num empty"}>
                           {r.bytes != null ? formatBytes(r.bytes) : ""}
                         </td>
                         <td data-label="Duration" className="num">

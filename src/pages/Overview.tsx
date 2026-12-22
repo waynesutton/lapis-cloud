@@ -3,6 +3,7 @@ import { ArrowRight, CircleAlert, CircleCheck, Clock, MessageSquare } from "luci
 import { useMutation, useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import { LapisScreen } from "../components/LapisScreen";
+import { InfoTip } from "../components/Tooltip";
 import { Empty, Note, Skeleton, StatusPill, Time } from "../components/ui";
 import { diskSize, formatBytes, formatDateTime, formatNumber } from "../lib/format";
 import { formatTime } from "../lib/taskSchedule";
@@ -172,7 +173,7 @@ export function Overview() {
                 <span>
                   {s.title || "Untitled chat"}
                   {s.archived && <span className="muted"> (archived)</span>}
-                  {s.workspace && <span className="workspace">{s.workspace}</span>}
+                  {s.workspace && !s.workspace.startsWith("workspace-") && <span className="workspace">{s.workspace}</span>}
                 </span>
                 <span className="muted">
                   {formatNumber(s.messageCount)} {s.messageCount === 1 ? "message" : "messages"}
@@ -204,7 +205,12 @@ export function Overview() {
                   {formatNumber(stats.files)}
                   {cap}
                 </dd>
-                <dt>Cloud file storage</dt>
+                <dt>
+                  <span className="with-tip">
+                    Cloud file storage
+                    <InfoTip about="Cloud file storage">Total size of your backed-up files in Convex. Chats and settings aren’t counted.</InfoTip>
+                  </span>
+                </dt>
                 <dd>
                   {formatBytes(stats.storageBytes)}
                   {cap}

@@ -4,6 +4,7 @@ import { useQuery } from "convex/react";
 import type { Id } from "../../convex/_generated/dataModel";
 import { api } from "../../convex/_generated/api";
 import { Empty, PageHead, Pill, Skeleton, Time } from "../components/ui";
+import { InfoTip } from "../components/Tooltip";
 import { useNow } from "../lib/useNow";
 
 const KIND_LABEL: Record<string, string> = {
@@ -99,9 +100,15 @@ export function DevicePage() {
                 </div>
                 <pre className="json">{JSON.stringify(s.data, null, 2)}</pre>
                 <div className="meta">
-                  <span>v{s.schemaVersion}</span>
-                  <span>{s.redactedFields.length} redacted</span>
-                  <span title={s.sha256}>sha {s.sha256.slice(0, 10)}</span>
+                  <span className="with-tip">
+                    {s.redactedFields.length} redacted
+                    <InfoTip about="redacted fields">Values such as keys and passwords, removed on the Lapis before upload.</InfoTip>
+                  </span>
+                  <span className="with-tip">
+                    Fingerprint {s.sha256.slice(0, 10)}
+                    <InfoTip about="the fingerprint">The start of this snapshot’s SHA-256. It changes only when the contents change.</InfoTip>
+                  </span>
+                  
                 </div>
               </section>
             ))}

@@ -4,6 +4,12 @@ import { ConvexError } from "convex/values";
 import { formatDateTime, relativeTime } from "../lib/format";
 
 export function PageHead({ eyebrow, title, sub, actions }: { eyebrow?: string; title: string; sub?: ReactNode; actions?: ReactNode }) {
+  useEffect(() => {
+    document.title = `${title} | Lapis Cloud`;
+    return () => {
+      document.title = "Lapis Cloud";
+    };
+  }, [title]);
   return (
     <header className="page-head">
       <div>
@@ -43,7 +49,7 @@ export function Note({ children }: { children: ReactNode }) {
 export function Time({ ts, now, absolute }: { ts?: number | null; now?: number; absolute?: boolean }) {
   if (!ts) return <span className="muted">never</span>;
   return (
-    <time dateTime={new Date(ts).toISOString()} title={formatDateTime(ts)}>
+    <time dateTime={new Date(ts).toISOString()} data-tip={absolute ? undefined : formatDateTime(ts)}>
       {absolute ? formatDateTime(ts) : relativeTime(ts, now)}
     </time>
   );
@@ -118,7 +124,20 @@ export function CodeBlock({ code }: { code: string }) {
 }
 
 /** Modal with focus trap, Esc to close and focus restore. */
-export function Dialog({ title, onClose, children, actions }: { title: string; onClose: () => void; children: ReactNode; actions?: ReactNode }) {
+export function Dialog({
+  title,
+  onClose,
+  children,
+  actions,
+  wide,
+}: {
+  title: string;
+  onClose: () => void;
+  children: ReactNode;
+  actions?: ReactNode;
+  /** For file previews and long lists. */
+  wide?: boolean;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   const closeOnEscape = useEffectEvent(onClose);
   useEffect(() => {
@@ -152,7 +171,7 @@ export function Dialog({ title, onClose, children, actions }: { title: string; o
   }, []);
   return (
     <div className="dialog-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title" ref={ref} tabIndex={-1}>
+      <div className={wide ? "dialog wide" : "dialog"} role="dialog" aria-modal="true" aria-labelledby="dialog-title" ref={ref} tabIndex={-1}>
         <h2 id="dialog-title">{title}</h2>
         {children}
         {actions && <div className="dialog-actions">{actions}</div>}

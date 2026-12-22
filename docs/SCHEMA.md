@@ -9,9 +9,9 @@ Source of truth: `convex/schema.ts`.
 | `devices` | `name`, `slug`, `tokenHash`, `tokenPrefix`, `lastSeenAt`, `lastSyncAt`, optional `storage` (byte counts and report time), optional `refreshRequestedAt`, `cursor`, `status`, `revokedAt`, `syncEvery` (30m, 1h, 1d, 3d, 1w or off; unset means 30m), `filesOff`, `filesEvery` (1d, 3d or 1w; unset means 1d), `filesCheckedAt` | `by_slug`, `by_tokenHash` |
 | `ingestBatches` | `deviceId`, `endpoint`, `batchId`, `result` | `by_device_batch` |
 | `runs` | `deviceId`, `kind`, `status`, counts, `skipped[]` (max 500 kept), `error` | `by_started`, `by_kind_started`, `by_device_started` |
-| `sessions` | `deviceId`, `externalId`, `title`, `cwd`, `workspace`, `archived`, `messageCount`, `lastMessageAt` | `by_device_external`, `by_updated`, `by_archived_updated`, `by_device_updated`, `by_device_archived_updated`, search `search_title` |
+| `sessions` | `deviceId`, `externalId`, `title`, `cwd`, `workspace`, `archived`, `messageCount`, `lastMessageAt` | `by_device_external`, `by_updated`, `by_archived_updated`, `by_device_updated`, `by_device_archived_updated`, `by_device_workspace`, search `search_title` |
 | `messages` | `deviceId`, `sessionId`, `seq`, `role`, `text`, `contentHash`, `truncated` | `by_session_seq`, `by_device_source`, search `search_text` |
-| `files` | `deviceId`, `path`, `workspace`, `kind`, `size`, `sha256`, `storageId` | `by_device_path`, `by_device_sha`, `by_device_kind`, `by_device_workspace`, search `search_path` |
+| `files` | `deviceId`, `path`, `workspace`, `kind`, `size`, `sha256`, `storageId` | `by_device_path`, `by_device_sha`, `by_device_workspace_path`, `by_captured`, `by_device_captured`, search `search_path` |
 | `deviceSnapshots` | `deviceId`, `kind`, `capturedAt`, `data`, `redactedFields[]`, `sha256` | `by_device_kind_time` |
 | `connectors` | `deviceId`, `provider`, `connected`, `accountLabel`, `services[]`, `status` | `by_device_provider` |
 | `scheduledTasks` | `deviceId`, `externalId`, `name`, `schedule`, `tz`, `enabled`, `message` | `by_device_external` |
