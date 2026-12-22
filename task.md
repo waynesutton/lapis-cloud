@@ -6,6 +6,8 @@
 
 ## Completed
 
+- [x] 2026-12-22 08:39 UTC Added a 60-second retry delay to device rate limit responses. All 33 tests passed.
+
 - [x] 2026-12-22 08:30 UTC Nightly file and settings backup with an on/off switch and frequency in Settings, separate backup dates, chat redaction and private device folders. Deployed. Verified 38 device API checks and 25 MCP checks on an isolated backend, 32 repo tests, and the switch in the browser on desktop and at 320px.
 
 - [x] 2026-12-22 07:44 UTC Deployed MCP agent access to production. Device API, Google callback, static site and OAuth discovery respond as expected.

@@ -14,7 +14,7 @@
 - `device/lapis-check-in.timer` and `device/lapis-check-in.service` poll for refresh requests without a chat. `scripts/copy-device.mjs` publishes them.
 - `convex/schema.ts`, `convex/devices.ts` and `convex/http.ts` store one reading and one pending request per device, with separate owner and device authentication.
 - `src/components/DeviceSettings.tsx` shows check-in, backup and storage details in Settings. `src/lib/format.ts` formats decimal drive sizes.
-- `scripts/check-in.test.mjs` exercises the routes, auth, polling, refresh and backup isolation.
+- `scripts/check-in.test.mjs` exercises the routes, auth, polling, refresh, retry delays and backup isolation.
 
 ## Nightly file and settings backup
 

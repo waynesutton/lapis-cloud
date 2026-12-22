@@ -32,7 +32,12 @@ class HttpError extends Error {
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+    headers: {
+      "Content-Type": "application/json",
+      "Cache-Control": "no-store",
+      // The device limit resets each minute. Without this the scripts give up after a few seconds.
+      ...(status === 429 ? { "Retry-After": "60" } : {}),
+    },
   });
 }
 

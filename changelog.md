@@ -25,6 +25,10 @@
 - Chats get the same key and password redaction as files, on the Lapis, on the server and in agent results.
 - The sync folder on the Lapis is closed to accounts outside its group.
 
+### Fixed
+
+- The device API tells the Lapis to wait 60 seconds before retrying a rate-limited request.
+
 ### Changed
 
 - A good file or settings backup no longer clears a failed chat sync.

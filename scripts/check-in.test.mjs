@@ -179,3 +179,11 @@ with patch("urllib.request.urlopen") as send:
     assert not redirect.has_header("Authorization")
 `], { cwd: "device" });
 });
+
+test("the device limit says how long to wait", async () => {
+  const { device, call } = fixture();
+  Object.assign(device, { rateWindowStart: Date.now(), rateCount: 120 });
+  const res = await call({ ...reading, request: null });
+  assert.equal(res.status, 429);
+  assert.equal(res.headers.get("Retry-After"), "60");
+});
