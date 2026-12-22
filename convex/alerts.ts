@@ -10,9 +10,11 @@ import {
   type QueryCtx,
 } from "./_generated/server";
 import { internal } from "./_generated/api";
-import type { Id } from "./_generated/dataModel";
+import type { Doc, Id } from "./_generated/dataModel";
+import { lastOkRun, type RunKind } from "./runs";
 import { allowedEmails, normalizeEmail } from "./lib/allowlist";
 import { requireOwner } from "./lib/owner";
+import { filesLateDays } from "./lib/schedule";
 
 export const DEFAULT_STALE_DAYS = 5;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -47,22 +49,34 @@ export async function loadAlertSettings(ctx: QueryCtx | MutationCtx): Promise<Al
   };
 }
 
-/** Auto-resolve open alerts when a device completes a clean sync. */
-export async function resolveDeviceAlerts(ctx: MutationCtx, deviceId: Id<"devices">, now: number) {
+/**
+ * Clear the error and open alerts a clean backup answers. File and settings
+ * backups run on their own timer, so each kind clears only its own problems.
+ */
+export async function markBackupOk(ctx: MutationCtx, deviceId: Id<"devices">, kind: RunKind, now: number) {
+  const device = (await ctx.db.get(deviceId))!;
+  if (device.status !== "error" || !device.errorKind || device.errorKind === kind) {
+    await ctx.db.patch(deviceId, { status: "ok", lastError: undefined, errorKind: undefined });
+  }
   const recent = await ctx.db
     .query("alerts")
     .withIndex("by_device_created", (q) => q.eq("deviceId", deviceId))
     .order("desc")
     .take(20);
   for (const alert of recent) {
-    if (!alert.resolvedAt && alert.kind !== "test") {
+    if (!alert.resolvedAt && alert.kind !== "test" && (alert.backup ?? "chats") === kind) {
       await ctx.db.patch(alert._id, { resolvedAt: now });
     }
   }
 }
 
 /** Record and deliver a sync-failure alert when a device reports an error. */
-export async function recordSyncFailureAlert(ctx: MutationCtx, deviceId: Id<"devices">, errorText: string) {
+export async function recordSyncFailureAlert(
+  ctx: MutationCtx,
+  deviceId: Id<"devices">,
+  errorText: string,
+  backup: RunKind = "chats",
+) {
   const settings = await loadAlertSettings(ctx);
   if (!settings.enabled || !settings.onSyncFail) return;
 
@@ -92,7 +106,8 @@ export async function recordSyncFailureAlert(ctx: MutationCtx, deviceId: Id<"dev
     deviceId,
     deviceName: device.name,
     kind: "sync_failed",
-    title: `${device.name} sync failed`,
+    backup,
+    title: `${device.name} ${backup === "chats" ? "sync" : `${backup} backup`} failed`,
     detail,
     createdAt: now,
   });
@@ -225,6 +240,26 @@ export const sendTest = mutation({
   },
 });
 
+/** One reminder per gap, and only for a device whose files were backed up before. */
+async function remindAboutFiles(ctx: MutationCtx, device: Doc<"devices">, staleDays: number, now: number) {
+  const last = (await lastOkRun(ctx, device._id, "files"))?.finishedAt;
+  const lateDays = filesLateDays(device, staleDays);
+  if (lateDays === null || !last || now - last < lateDays * DAY_MS || (device.lastFilesAlertAt ?? 0) > last) return 0;
+  const days = Math.floor((now - last) / DAY_MS);
+  const alertId = await ctx.db.insert("alerts", {
+    deviceId: device._id,
+    deviceName: device.name,
+    kind: "stale",
+    backup: "files",
+    title: `${device.name} files haven't backed up in ${days} ${days === 1 ? "day" : "days"}`,
+    detail: "Chats back up separately. Plug in your Lapis, or check the daily file backup in the Setup guide.",
+    createdAt: now,
+  });
+  await ctx.db.patch(device._id, { lastFilesAlertAt: now });
+  await ctx.scheduler.runAfter(0, internal.alerts.deliver, { alertId });
+  return 1;
+}
+
 /** Scheduled check: fire a reminder only when a device hasn't synced in staleDays (default 5). */
 export const checkStaleDevices = internalMutation({
   args: {},
@@ -242,6 +277,8 @@ export const checkStaleDevices = internalMutation({
     let alerted = 0;
 
     for (const device of active) {
+      alerted += await remindAboutFiles(ctx, device, settings.staleDays, now);
+
       const refTime = device.lastSyncAt ?? device.createdAt;
       const ageMs = now - refTime;
       if (ageMs < thresholdMs) continue;
@@ -264,6 +301,7 @@ export const checkStaleDevices = internalMutation({
         deviceId: device._id,
         deviceName: device.name,
         kind: "stale",
+        backup: "chats",
         title,
         detail,
         createdAt: now,

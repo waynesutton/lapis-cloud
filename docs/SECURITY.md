@@ -38,7 +38,7 @@ What protects your backup, and what you still have to do yourself.
 
 ## What never leaves the device
 
-`backup.py` skips these paths: `.env*`, `.ssh`, Chromium and other browser profiles, `cookies`, `Login Data`, `Local State`, keyrings, `*.pem`, `*.key`, `id_rsa*`, `secrets/`, `.git`, token files, and Lapis voice API keys. Inside the text files it does upload, it replaces API keys, `Bearer` values, password and secret assignments, and private key blocks with `[REDACTED]`, and records what it changed. Run `--files --dry-run` and read the manifest before the first real upload.
+`backup.py` skips these paths: `.env*`, `.ssh`, Chromium and other browser profiles, `cookies`, `Login Data`, `Local State`, keyrings, `*.pem`, `*.key`, `id_rsa*`, `secrets/`, `.git`, token files, and Lapis voice API keys. Inside chats and the text files it does upload, it replaces API keys, `Bearer` values, password and secret assignments, and private key blocks with `[REDACTED]`, and records what it changed. Run `--files --dry-run` and read the manifest before the first real upload.
 
 Snapshots use allowlisted keys and drop secret-looking ones. Connector snapshots carry account labels and status, never OAuth tokens.
 

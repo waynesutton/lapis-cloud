@@ -6,7 +6,7 @@ import { LapisScreen } from "../components/LapisScreen";
 import { Empty, Note, Skeleton, StatusPill, Time } from "../components/ui";
 import { diskSize, formatBytes, formatDateTime, formatNumber } from "../lib/format";
 import { formatTime } from "../lib/taskSchedule";
-import { isLate } from "../lib/schedule";
+import { isLate, isOld } from "../lib/schedule";
 import { useNow } from "../lib/useNow";
 
 export function Overview() {
@@ -55,7 +55,7 @@ export function Overview() {
             <>
               <CircleCheck size={18} />
               <span>
-                Last sync{" "}
+                Last chat sync{" "}
                 <time dateTime={new Date(stats.lastSyncAt).toISOString()}>
                   {new Date(stats.lastSyncAt).toLocaleString(undefined, {
                     month: "short",
@@ -210,7 +210,29 @@ export function Overview() {
                   {cap}
                 </dd>
               </dl>
-              <p className="muted">Files saved in Convex</p>
+              <h3 className="backup-dates">Last backed up</h3>
+              <dl className="balance-list">
+                {(
+                  [
+                    ["Chats", stats.lastSyncAt],
+                    ["Files", stats.lastFilesAt],
+                    ["Settings", stats.lastSettingsAt],
+                  ] as [string, number | null][]
+                ).map(([label, ts]) => (
+                  <div key={label} style={{ display: "contents" }}>
+                    <dt>{label}</dt>
+                    <dd>
+                      {ts ? <Time ts={ts} now={now} /> : "Not yet"}
+                      {label !== "Chats" && isOld(ts, now, stats.filesLateDays) && <span className="pill warn backup-old">OLD</span>}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+              {(isOld(stats.lastFilesAt, now, stats.filesLateDays) || isOld(stats.lastSettingsAt, now, stats.filesLateDays)) && (
+                <Link to="/settings#device" className="action-link">
+                  Check nightly backup <ArrowRight size={16} />
+                </Link>
+              )}
               {stats.capped && <p className="muted">Counts include up to 5,000 chats and files.</p>}
             </>
           )}

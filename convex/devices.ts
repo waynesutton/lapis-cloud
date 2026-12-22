@@ -4,7 +4,8 @@ import type { Doc } from "./_generated/dataModel";
 import { requireOwner } from "./lib/owner";
 import { randomToken, sha256Hex } from "./lib/crypto";
 import { storageReading } from "./schema";
-import { syncEveryValidator } from "./lib/schedule";
+import { filesDue, filesEveryValidator, syncEveryValidator } from "./lib/schedule";
+import { lastOkRun } from "./runs";
 
 const RATE_WINDOW_MS = 60 * 1000;
 const RATE_MAX = 120;
@@ -25,6 +26,9 @@ const publicDevice = v.object({
   revokedAt: v.optional(v.number()),
   createdAt: v.number(),
   syncEvery: v.optional(syncEveryValidator),
+  filesOff: v.optional(v.boolean()),
+  filesEvery: v.optional(filesEveryValidator),
+  filesCheckedAt: v.optional(v.number()),
 });
 
 // Never send the token hash to the browser.
@@ -45,6 +49,9 @@ function toPublic(d: Doc<"devices">) {
     revokedAt: d.revokedAt,
     createdAt: d.createdAt,
     syncEvery: d.syncEvery,
+    filesOff: d.filesOff,
+    filesEvery: d.filesEvery,
+    filesCheckedAt: d.filesCheckedAt,
   };
 }
 
@@ -124,6 +131,32 @@ export const setSyncEvery = mutation({
     if (!device) throw new ConvexError("Device not found");
     await ctx.db.patch(deviceId, { syncEvery });
     return null;
+  },
+});
+
+/** Turns the nightly file and settings backup on or off, or changes how often it runs. */
+export const setFileBackup = mutation({
+  args: { deviceId: v.id("devices"), on: v.boolean(), every: filesEveryValidator },
+  returns: v.null(),
+  handler: async (ctx, { deviceId, on, every }) => {
+    await requireOwner(ctx);
+    const device = await ctx.db.get(deviceId);
+    if (!device || device.revokedAt) throw new ConvexError("Device unavailable");
+    await ctx.db.patch(deviceId, { filesOff: !on, filesEvery: every });
+    return null;
+  },
+});
+
+/** The nightly timer asks this before it reads or uploads anything. */
+export const fileBackupDue = internalMutation({
+  args: { deviceId: v.id("devices") },
+  returns: v.object({ due: v.boolean(), off: v.boolean() }),
+  handler: async (ctx, { deviceId }) => {
+    const device = (await ctx.db.get(deviceId))!;
+    const now = Date.now();
+    await ctx.db.patch(deviceId, { filesCheckedAt: now });
+    const last = await lastOkRun(ctx, deviceId, "files");
+    return { due: filesDue(device, last?.finishedAt, now), off: device.filesOff === true };
   },
 });
 

@@ -28,6 +28,7 @@ from lapis_common import (  # noqa: E402
     content_id,
     wire_len,
     human_bytes,
+    redact_text,
     scrub,
     sync_home,
     write_json,
@@ -70,7 +71,7 @@ def normalize(doc, where):
             raise ValueError("%s: session without id" % where)
         out = {
             "id": clean_text(sid),
-            "title": clean_text(s["title"]) if s.get("title") is not None else None,
+            "title": redact_text(clean_text(s["title"])) if s.get("title") is not None else None,
             "cwd": clean_text(s["cwd"]) if s.get("cwd") is not None else None,
             "archived": bool(s.get("archived")),
             "created_at": to_num(s.get("created_at"), "created_at", where),
@@ -88,7 +89,8 @@ def normalize(doc, where):
             "session_id": clean_text(m["session_id"]),
             "seq": to_num(m.get("seq"), "seq", where),
             "role": clean_text(m.get("role") or "assistant"),
-            "text": clean_text(m.get("text")),
+            # Same filter as file backups, so a key pasted into a chat stays on the device.
+            "text": redact_text(clean_text(m.get("text"))),
             "created_at": to_num(m.get("created_at"), "created_at", where),
         }
         size = wire_len(msg)

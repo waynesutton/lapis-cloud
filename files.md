@@ -16,6 +16,12 @@
 - `src/components/DeviceSettings.tsx` shows check-in, backup and storage details in Settings. `src/lib/format.ts` formats decimal drive sizes.
 - `scripts/check-in.test.mjs` exercises the routes, auth, polling, refresh and backup isolation.
 
+## Nightly file and settings backup
+
+- `device/lapis-backup.timer` and `device/lapis-backup.service` run `device/backup.py --auto` at night. `convex/devices.ts` answers whether a run is due.
+- `src/components/NightlyBackup.tsx` holds the on/off switch and frequency in Settings. `convex/lib/schedule.ts` has the due and late rules.
+- `convex/lib/redact.ts` mirrors the redaction rules in `device/lapis_common.py`. `scripts/redact.test.mjs` keeps them equal.
+
 ## Signed-in dashboard
 
 - `src/components/Layout.tsx` renders the compact VT323 wordmark, chat search, desktop sidebar and phone menu.

@@ -128,6 +128,9 @@ const trav = await post("/sync/files/commit", { batchId: `tr-${slug}`, files: [{
 check("path traversal rejected", trav.status === 422);
 const abs = await post("/sync/files/commit", { batchId: `ab-${slug}`, files: [{ path: "/etc/passwd", sha256: sha, storageId: stored2.storageId, kind: "workspace", size: 1 }] });
 check("absolute path rejected", abs.status === 422);
+// Files run on their own timer, so they must not pass for a chat sync or hide a failed one.
+const mine = async () => (await client.query("devices:list", {})).find((d) => d.slug === slug);
+const chatSyncAt = (await mine()).lastSyncAt;
 await post("/sync/runs/finish", { runId: run.body.runId, status: "ok", skipped: [{ path: "workspace-7/.env", reason: "secret" }] });
 
 // 10. Restore endpoints.
@@ -146,6 +149,27 @@ const stats = await client.query("dashboard:stats", {});
 check("dashboard counts", stats.sessions >= 1 && stats.files >= 1);
 const hits = await client.query("chats:searchMessages", { search: "zebra-quartz" });
 check("message search", hits.some((h) => h.snippet.includes("zebra-quartz")));
+
+// 11a. Separate backup dates, errors and chat redaction.
+check("file and settings backups have their own dates", stats.lastFilesAt > 0 && stats.lastSettingsAt > 0);
+check("a file backup leaves the chat sync date alone", (await mine()).lastSyncAt === chatSyncAt);
+const due = async () => (await post("/sync/backup/due", {})).body;
+const setFiles = (on, every) => client.mutation("devices:setFileBackup", { deviceId: dev.deviceId, on, every });
+check("a fresh file backup is not due again", (await due()).due === false);
+await setFiles(false, "1w");
+check("the off switch reaches the device", (await due()).off === true && (await mine()).filesEvery === "1w");
+await setFiles(true, "1d");
+check("the device's nightly check is recorded", (await due()).off === false && (await mine()).filesCheckedAt > 0);
+const failing = await post("/sync/runs/start", { kind: "files" });
+await post("/sync/runs/finish", { runId: failing.body.runId, status: "error", error: "upload failed" });
+const secret = "sk-" + "a1B2".repeat(6);
+const leaky = await post("/sync/ingest", { schemaVersion: 1, batchId: `leak-${slug}`, sessions: [], messages: [{ session_id: "s1", seq: 90, role: "user", text: `quokka key ${secret}`, created_at: now }] });
+const leakyHits = await client.query("chats:searchMessages", { search: "quokka" });
+check("keys in chats are redacted by the server", leaky.status === 200 && leakyHits.length === 1 && !JSON.stringify(leakyHits).includes(secret));
+check("a good chat sync doesn't hide a failed file backup", (await mine()).status === "error");
+const fixed = await post("/sync/runs/start", { kind: "files" });
+await post("/sync/runs/finish", { runId: fixed.body.runId, status: "ok" });
+check("the next good file backup clears it", (await mine()).status === "ok");
 
 // 11b. Oversized CJK message is truncated by bytes, not a 500.
 const bigText = "中".repeat(500_000); // ~1.5 MB of UTF-8

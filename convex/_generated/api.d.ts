@@ -26,6 +26,7 @@ import type * as lib_allowlist from "../lib/allowlist.js";
 import type * as lib_crypto from "../lib/crypto.js";
 import type * as lib_google from "../lib/google.js";
 import type * as lib_owner from "../lib/owner.js";
+import type * as lib_redact from "../lib/redact.js";
 import type * as lib_schedule from "../lib/schedule.js";
 import type * as mcp from "../mcp.js";
 import type * as mcpTools from "../mcpTools.js";
@@ -59,6 +60,7 @@ declare const fullApi: ApiFromModules<{
   "lib/crypto": typeof lib_crypto;
   "lib/google": typeof lib_google;
   "lib/owner": typeof lib_owner;
+  "lib/redact": typeof lib_redact;
   "lib/schedule": typeof lib_schedule;
   mcp: typeof mcp;
   mcpTools: typeof mcpTools;

@@ -1,0 +1,13 @@
+[Unit]
+Description=Back up new and changed Lapis files and settings to Lapis Cloud
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -B %h/projects/lapis-sync/scripts/backup.py --auto
+# The lapis command lives outside the default service path. Audio and battery settings need it.
+Environment=PATH=%h/.local/bin:/nix/var/nix/profiles/lapis-vendor/bin:/usr/local/bin:/usr/bin:/bin
+NoNewPrivileges=true
+UMask=0007
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=2h

@@ -6,6 +6,7 @@ These scripts run on a Lapis One and copy its chats, settings and workspace file
 | --- | --- |
 | `push.py` | Sends chat batches from `outbox/` to the backend |
 | `backup.py` | Backs up settings snapshots, connectors, scheduled tasks and workspace files |
+| `lapis-backup.timer` | Optional. Runs `backup.py --auto` once a day |
 | `restore.py` | Lists a backup and restores files, settings notes and chat exports |
 | `lapis_common.py` | Shared helpers for device scripts. Keep it next to them |
 | `sync_prompt.md` | The prompt a Lapis chat or scheduled task runs to fill `outbox/` |
@@ -159,6 +160,10 @@ What is skipped:
 
 Text files are redacted before upload. API keys (`sk-...`), Lapis tokens (`lps_...`), GitHub tokens, `Bearer` values, private key blocks and values assigned to names like `api_key`, `secret`, `token` or `password` are replaced with `[REDACTED]`. The hash and the upload both use the redacted text, and the manifest lists each redaction by rule and line. Redaction is pattern based, so read the dry run output for anything it missed.
 
+### Run it every day
+
+Turn on the timer from **Setup guide → Optional nightly file and settings backup**. Each night around 3:30 AM it runs `backup.py --auto`, which sends settings snapshots, then new and changed files from the same folders as the preview. If Lapis was off, it runs at the next start. It opens no chat and leaves tasks and connectors to the chat sync. Before each run it asks the website whether a backup is due. Turn it on or off, or choose every night, every 3 days or weekly, in **Settings → Device**. Remove the timer with `systemctl --user disable --now lapis-backup.timer`.
+
 Reruns upload only new or changed files. Files you delete on the device stay in the backup.
 
 The device had about 2.2 GB across 30 workspaces, with one at 1.8 GB, and about 1 GB free. The 10 MB cap and the folder excludes keep most of that out. Check the dry run totals before the first upload.
@@ -214,5 +219,7 @@ Restored files get mode 644. The backup does not store file modes, so make scrip
 - The token goes only in `~/projects/lapis-sync/.env`, with `chmod 600`. Never put it in a prompt, a chat, a scheduled task message or a git repo.
 - The scripts never print the token. Error text has `Authorization` headers and `lps_...` values replaced with `[REDACTED]`.
 - Any device token can read any device's backup through the restore endpoints. Treat it like a password for the whole backup.
+- Chats get the same redaction as files before upload. The original batches stay in `outbox/sent/` on the Lapis.
+- The scripts close `lapis-sync/` to accounts outside the `lapis` group.
 - If a token leaks, revoke the device in the dashboard and add a new one. Revoked tokens get HTTP 401 at once.
 - Keep `.env`, `state.json`, `outbox/`, `exports/` and `restore/` out of git.

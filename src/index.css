@@ -82,6 +82,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 .pill.ok { background: var(--okbg); color: var(--ok); border-color: transparent; }
 .pill.err { background: var(--errbg); color: var(--err); border-color: transparent; }
+.backup-old { margin-left: 8px; }
+.backup-dates { margin: 18px 0 6px; font-size: 14px; }
 .pill.warn { background: var(--warnbg); color: var(--warn); border-color: transparent; }
 .pill.acc { background: var(--srcbg); color: var(--srcink); border-color: var(--srcline); }
 .pill.solid { background: var(--on); color: var(--onink); border-color: transparent; }

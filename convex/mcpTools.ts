@@ -6,6 +6,8 @@ import { vMcpUser } from "@convex-dev/mcp";
 import { internalQuery, type QueryCtx } from "./_generated/server";
 import { snippet } from "./chats";
 import { ownerAccount } from "./lib/owner";
+import { redactSecrets } from "./lib/redact";
+import { lastOkRun } from "./runs";
 import { storageReading } from "./schema";
 
 const mcpUser = vMcpUser(v.id("users"));
@@ -39,7 +41,10 @@ export const deviceRow = v.object({
   status: v.string(),
   lastError: v.union(v.string(), v.null()),
   lastCheckInAt: v.union(v.string(), v.null()),
+  // Chats. Files and settings back up separately.
   lastBackupAt: v.union(v.string(), v.null()),
+  lastFileBackupAt: v.union(v.string(), v.null()),
+  lastSettingsBackupAt: v.union(v.string(), v.null()),
   storage: v.union(storageReading, v.null()),
 });
 export const fileRow = v.object({
@@ -57,6 +62,8 @@ export const taskRow = v.object({
 
 const iso = (ts: number) => new Date(ts).toISOString();
 const isoOrNull = (ts?: number) => (ts === undefined ? null : iso(ts));
+// Chats stored before uploads were filtered can still hold keys, so filter on the way out too.
+const cleanTitle = (title?: string) => (title === undefined ? null : redactSecrets(title));
 const clamp = (n: number | undefined, fallback: number, max: number) =>
   Math.min(max, Math.max(1, Math.floor(n ?? fallback) || fallback));
 
@@ -98,7 +105,7 @@ export const listChats = internalQuery({
       : await ctx.db.query("sessions").withIndex("by_updated").order("desc").take(n);
     return rows.map((s) => ({
       id: s._id,
-      title: s.title ?? null,
+      title: cleanTitle(s.title),
       workspace: s.workspace ?? null,
       archived: s.archived,
       messageCount: s.messageCount,
@@ -121,10 +128,10 @@ export const searchMessages = internalQuery({
     return await Promise.all(
       hits.map(async (h) => ({
         chatId: h.sessionId,
-        chatTitle: (await ctx.db.get(h.sessionId))?.title ?? null,
+        chatTitle: cleanTitle((await ctx.db.get(h.sessionId))?.title),
         role: h.role,
         sentAt: iso(h.sourceCreatedAt),
-        snippet: snippet(h.text, term),
+        snippet: snippet(redactSecrets(h.text), term),
       })),
     );
   },
@@ -144,11 +151,12 @@ export const readChat = internalQuery({
       .paginate({ numItems: clamp(limit, 20, 40), cursor: cursor ?? null });
     return {
       id: session._id,
-      title: session.title ?? null,
+      title: cleanTitle(session.title),
       messages: page.page.map((m) => ({
         role: m.role,
         sentAt: iso(m.sourceCreatedAt),
-        text: m.text.slice(0, MAX_TEXT),
+        // Read past the cut so a key that straddles it is still recognised.
+        text: redactSecrets(m.text.slice(0, MAX_TEXT + 2000)).slice(0, MAX_TEXT),
         truncated: m.truncated === true || m.text.length > MAX_TEXT,
       })),
       nextCursor: page.isDone ? null : page.continueCursor,
@@ -162,7 +170,7 @@ export const listDevices = internalQuery({
   handler: async (ctx, { user }) => {
     await requireAgent(ctx, user, "device:read");
     const devices = await ctx.db.query("devices").order("desc").take(50);
-    return devices.map((d) => ({
+    return await Promise.all(devices.map(async (d) => ({
       name: d.name,
       slug: d.slug,
       revoked: d.revokedAt !== undefined,
@@ -170,8 +178,10 @@ export const listDevices = internalQuery({
       lastError: d.lastError?.slice(0, 500) ?? null,
       lastCheckInAt: isoOrNull(d.lastSeenAt),
       lastBackupAt: isoOrNull(d.lastSyncAt),
+      lastFileBackupAt: isoOrNull((await lastOkRun(ctx, d._id, "files"))?.finishedAt),
+      lastSettingsBackupAt: isoOrNull((await lastOkRun(ctx, d._id, "settings"))?.finishedAt),
       storage: d.storage ?? null,
-    }));
+    })));
   },
 });
 

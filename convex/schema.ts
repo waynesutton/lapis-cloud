@@ -1,6 +1,6 @@
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
-import { syncEveryValidator } from "./lib/schedule";
+import { filesEveryValidator, syncEveryValidator } from "./lib/schedule";
 
 export const runKind = v.union(
   v.literal("chats"),
@@ -69,10 +69,16 @@ export default defineSchema({
     cursor: v.optional(v.number()),
     status: v.union(v.literal("never"), v.literal("ok"), v.literal("error")),
     lastError: v.optional(v.string()),
+    // Which backup reported lastError. A good file backup must not hide a failed chat sync.
+    errorKind: v.optional(runKind),
     revokedAt: v.optional(v.number()),
     createdAt: v.number(),
     // How often the Lapis scheduled task should run. Unset means 30 minutes.
     syncEvery: v.optional(syncEveryValidator),
+    // Nightly file and settings backup. The Lapis asks before each run, so changes need no reinstall.
+    filesOff: v.optional(v.boolean()),
+    filesEvery: v.optional(filesEveryValidator),
+    filesCheckedAt: v.optional(v.number()),
     // When the Lapis last sent its full scheduled task list.
     tasksReportedAt: v.optional(v.number()),
     // Fixed-window rate limit for device HTTP calls.
@@ -80,6 +86,8 @@ export default defineSchema({
     rateCount: v.optional(v.number()),
     // When the last stale-sync reminder fired for this device. Cleared on sync.
     lastStaleAlertAt: v.optional(v.number()),
+    // When the "files haven't backed up" reminder fired. One per gap.
+    lastFilesAlertAt: v.optional(v.number()),
   })
     .index("by_slug", ["slug"])
     .index("by_tokenHash", ["tokenHash"]),
@@ -112,7 +120,8 @@ export default defineSchema({
   })
     .index("by_started", ["startedAt"])
     .index("by_kind_started", ["kind", "startedAt"])
-    .index("by_device_started", ["deviceId", "startedAt"]),
+    .index("by_device_started", ["deviceId", "startedAt"])
+    .index("by_device_kind_status", ["deviceId", "kind", "status", "startedAt"]),
 
   sessions: defineTable({
     deviceId: v.id("devices"),
@@ -260,6 +269,8 @@ export default defineSchema({
     deviceId: v.optional(v.id("devices")),
     deviceName: v.string(),
     kind: v.union(v.literal("stale"), v.literal("sync_failed"), v.literal("test")),
+    // Which backup the alert is about. Unset on alerts from before file reminders.
+    backup: v.optional(runKind),
     title: v.string(),
     detail: v.string(),
     createdAt: v.number(),

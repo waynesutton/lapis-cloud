@@ -4,6 +4,8 @@
 
 ### Added
 
+- Optional nightly timer on the Lapis that backs up settings and new or changed files. It opens no chat. Settings has an on/off switch and a choice of every night, every 3 days or weekly.
+- Overview shows separate dates for chats, files and settings. One reminder goes out when files stop backing up.
 - Connect Claude, ChatGPT, Cursor and other MCP clients to the backup with OAuth or a token. Access is read-only. Settings lists connected agents and disconnects them.
 
 - Device icon previews and downloads in Cloud docs. The shared icons page stays available.
@@ -18,8 +20,15 @@
 - A create account option on the sign-in screen while `ALLOW_PASSWORD_SIGNUP=true`. It requires a private setup code and an email in `ALLOWED_EMAILS`.
 - Optional `VITE_PUBLIC_SITE_URL`, `VITE_GALLERY_URL` and `VITE_LOGIN_NOTE` for share URLs, the external link and the landing page note.
 
+### Security
+
+- Chats get the same key and password redaction as files, on the Lapis, on the server and in agent results.
+- The sync folder on the Lapis is closed to accounts outside its group.
+
 ### Changed
 
+- A good file or settings backup no longer clears a failed chat sync.
+- Redaction no longer stalls on minified or base64 text.
 - `convex/http.ts` now serves the site root so agents can find sign-in details. Device `/api` URLs stay the same. Settings no longer shows the developer-only Convex MCP command, which moved to `docs/MCP.md`.
 - README names Lapis Cloud as a community app by Wayne Sutton and links to the Cloud docs and official Pamir docs.
 

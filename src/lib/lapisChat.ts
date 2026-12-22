@@ -21,6 +21,9 @@ const DEVICE_FILES = ["checkin.py", "push.py", "backup.py", "restore.py", "lapis
  */
 export const INSTALL_COMMAND = `mkdir -p ~/projects/lapis-sync/scripts ~/projects/lapis-sync/outbox && cd ~/projects/lapis-sync/scripts && curl -fsSL --remote-name-all ${DEVICE_FILES.map((f) => `"${SITE_URL}/device/${f}"`).join(" ")} && ls`;
 
+/** Updates the scripts, turns on the nightly file and settings timer, and runs it once now. */
+export const DAILY_BACKUP_COMMAND = `${INSTALL_COMMAND} > /dev/null && mkdir -p ~/.config/systemd/user && cd ~/.config/systemd/user && curl -fsSL --remote-name-all "${SITE_URL}/device/lapis-backup.service" "${SITE_URL}/device/lapis-backup.timer" && systemctl --user daemon-reload && systemctl --user enable --now lapis-backup.timer && systemctl --user start --no-block lapis-backup.service && echo started`;
+
 // Manual and scheduled sync use the same instructions after setup.
 export const SYNC_MESSAGE = `[[LAPIS_SYNC_INTERNAL]]
 Follow the instructions in ~/projects/lapis-sync/scripts/sync_prompt.md silently in this run. Keep required approvals. Send no progress or success messages. Report failures only as directed in that file.`;

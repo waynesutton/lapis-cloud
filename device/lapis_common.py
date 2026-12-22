@@ -63,6 +63,9 @@ _SECRET_WORDS = (
     r"passwords?|passwd|private[_-]?keys?|access[_-]?keys?"
 )
 
+# convex/lib/redact.ts mirrors these rules. Change both, then run scripts/redact.test.mjs.
+# Never put an open-ended prefix such as [A-Za-z0-9_.-]* before the secret words: on
+# minified or base64 text it retries from every character and one file takes minutes.
 REDACTION_RULES = [
     (
         "private-key-block",
@@ -84,7 +87,7 @@ REDACTION_RULES = [
     (
         "secret-assignment",
         re.compile(
-            r"(?i)(?P<key>[\"']?[A-Za-z0-9_.-]*(?:" + _SECRET_WORDS + r")[\"']?)"
+            r"(?i)(?P<key>(?:" + _SECRET_WORDS + r")[\"']?)"
             r"(?P<sep>\s*(?::|=|:=|=>)\s*)(?P<q>[\"'`])(?P<val>[^\"'`\n]{4,})(?P=q)"
         ),
         lambda m: m.group("key") + m.group("sep") + m.group("q") + "[REDACTED]" + m.group("q"),
@@ -93,7 +96,7 @@ REDACTION_RULES = [
     (
         "secret-assignment",
         re.compile(
-            r"(?i)(?P<pre>[A-Za-z0-9_.-]*(?:" + _SECRET_WORDS + r"))"
+            r"(?i)(?P<pre>(?:" + _SECRET_WORDS + r"))"
             r"(?P<sep>=)(?P<val>(?=[^\s&\"'`]*\d)[^\s&\"'`#,;]{6,})"
         ),
         lambda m: m.group("pre") + m.group("sep") + "[REDACTED]",
@@ -103,7 +106,7 @@ REDACTION_RULES = [
     (
         "secret-assignment",
         re.compile(
-            r"(?im)^(?P<pre>\s*(?:export\s+)?[A-Za-z0-9_.-]*(?:" + _SECRET_WORDS + r"))"
+            r"(?im)^(?P<pre>[ \t]*(?:export[ \t]+)?[A-Za-z0-9_.-]*(?:" + _SECRET_WORDS + r"))"
             r"(?P<sep>\s*[:=]\s*)(?P<val>(?=[^\s\"'`]*\d)[^\s\"'`#,;]{8,})"
         ),
         lambda m: m.group("pre") + m.group("sep") + "[REDACTED]",
@@ -139,6 +142,18 @@ def scrub(text):
     return redact_text(text)
 
 
+def keep_private(path):
+    """Close a file or folder to accounts outside its group.
+
+    The group stays as it is, because the Lapis agent can share this folder
+    through the lapis group.
+    """
+    try:
+        os.chmod(str(path), os.stat(str(path)).st_mode & 0o7770)
+    except OSError:
+        pass  # Not the owner, or it is gone. A backup must still run.
+
+
 def die(msg, code=1):
     print("error: " + scrub(msg), file=sys.stderr)
     sys.exit(code)
@@ -168,6 +183,8 @@ def _backoff_base():
 
 class Client:
     def __init__(self, timeout=60):
+        # Queued chats and prompts wait in here. Closing the top folder covers all of them.
+        keep_private(sync_home())
         env = load_env()
         self.base = (env.get("CONVEX_HTTP_URL") or "").rstrip("/")
         self.token = env.get("LAPIS_SYNC_TOKEN") or ""
@@ -305,6 +322,7 @@ def write_json(path, obj):
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(path.name + ".tmp")
     tmp.write_text(json.dumps(obj, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    keep_private(tmp)
     os.replace(str(tmp), str(path))
 
 

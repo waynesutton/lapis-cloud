@@ -4,7 +4,7 @@ import { v } from "convex/values";
 import { internalMutation, internalQuery, type MutationCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
 import { fileKind, provider, runKind, snapshotKind } from "./schema";
-import { recordSyncFailureAlert, resolveDeviceAlerts } from "./alerts";
+import { markBackupOk, recordSyncFailureAlert } from "./alerts";
 
 // Convex documents cap at 1 MiB. Measure UTF-8 bytes, not characters:
 // 700k CJK characters is over 2 MB. Leave room for the other fields.
@@ -208,11 +208,9 @@ export const chats = internalMutation({
     await ctx.db.patch(deviceId, {
       cursor,
       lastSyncAt: now,
-      status: "ok",
-      lastError: undefined,
       lastStaleAlertAt: undefined,
     });
-    await resolveDeviceAlerts(ctx, deviceId, now);
+    await markBackupOk(ctx, deviceId, "chats", now);
     await ctx.db.insert("runs", {
       deviceId,
       kind: "chats",
@@ -275,8 +273,8 @@ export const snapshots = internalMutation({
       for (const doc of old.slice(SNAPSHOT_HISTORY)) await ctx.db.delete(doc._id);
     }
     const now = Date.now();
-    await ctx.db.patch(deviceId, { lastSyncAt: now, status: "ok", lastError: undefined, lastStaleAlertAt: undefined });
-    await resolveDeviceAlerts(ctx, deviceId, now);
+    // lastSyncAt means chats. Settings and files have their own dates (runs.lastOkRun).
+    await markBackupOk(ctx, deviceId, "settings", now);
     await ctx.db.insert("runs", {
       deviceId,
       kind: "settings",
@@ -496,9 +494,6 @@ export const commitFiles = internalMutation({
         });
       }
     }
-    const now = Date.now();
-    await ctx.db.patch(deviceId, { lastSyncAt: now, status: "ok", lastError: undefined, lastStaleAlertAt: undefined });
-    await resolveDeviceAlerts(ctx, deviceId, now);
     const result = { ok: true, accepted: { stored, unchanged, bytes } };
     await recordBatch(ctx, deviceId, "files", batchId, result);
     return result;
@@ -542,26 +537,22 @@ export const finishRun = internalMutation({
       skippedCount: skippedCount ?? skipped?.length,
       skipped: skipped?.slice(0, MAX_SKIPPED_STORED),
     });
-    await ctx.db.patch(deviceId, {
-      status: status === "ok" ? "ok" : "error",
-      lastError: status === "ok" ? undefined : error?.slice(0, 500),
-      ...(status === "ok" ? { lastStaleAlertAt: undefined } : {}),
-    });
     if (status === "ok") {
-      await resolveDeviceAlerts(ctx, deviceId, now);
+      await markBackupOk(ctx, deviceId, run.kind, now);
     } else {
-      await recordSyncFailureAlert(ctx, deviceId, error ?? `${run.kind} sync failed`);
+      await ctx.db.patch(deviceId, { status: "error", lastError: error?.slice(0, 500), errorKind: run.kind });
+      await recordSyncFailureAlert(ctx, deviceId, error ?? `${run.kind} sync failed`, run.kind);
     }
     return null;
   },
 });
 
 export const reportError = internalMutation({
-  args: { deviceId: v.id("devices"), error: v.string() },
+  args: { deviceId: v.id("devices"), error: v.string(), kind: runKind },
   returns: v.null(),
-  handler: async (ctx, { deviceId, error }) => {
-    await ctx.db.patch(deviceId, { status: "error", lastError: error.slice(0, 500) });
-    await recordSyncFailureAlert(ctx, deviceId, error);
+  handler: async (ctx, { deviceId, error, kind }) => {
+    await ctx.db.patch(deviceId, { status: "error", lastError: error.slice(0, 500), errorKind: kind });
+    await recordSyncFailureAlert(ctx, deviceId, error, kind);
     return null;
   },
 });

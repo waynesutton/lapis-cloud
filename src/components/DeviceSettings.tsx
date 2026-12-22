@@ -6,6 +6,7 @@ import { api } from "../../convex/_generated/api";
 import type { FunctionReturnType } from "convex/server";
 import { diskSize } from "../lib/format";
 import { useNow } from "../lib/useNow";
+import { NightlyBackup } from "./NightlyBackup";
 import { ErrorBanner, Skeleton, Time } from "./ui";
 
 export function DeviceSettings() {
@@ -48,7 +49,7 @@ export function DeviceSettings() {
   );
 }
 
-type Device = FunctionReturnType<typeof api.devices.list>[number];
+export type Device = FunctionReturnType<typeof api.devices.list>[number];
 
 function DeviceReading({ device }: { device: Device }) {
   const now = useNow();
@@ -84,7 +85,7 @@ function DeviceReading({ device }: { device: Device }) {
             <dd>
               <Time ts={device.lastSeenAt} now={now} />
             </dd>
-            <dt>Last backup</dt>
+            <dt>Last chat backup</dt>
             <dd>
               <Time ts={device.lastSyncAt} now={now} />
             </dd>
@@ -137,6 +138,7 @@ function DeviceReading({ device }: { device: Device }) {
           )}
         </div>
       </div>
+      <NightlyBackup device={device} />
     </>
   );
 }

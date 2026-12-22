@@ -6,7 +6,7 @@ import syncPrompt from "../../device/sync_prompt.md?raw";
 import { api } from "../../convex/_generated/api";
 import { CodeBlock, CopyButton, LapisMessage, Note, PageHead } from "../components/ui";
 import { SITE_URL } from "../lib/siteUrl";
-import { APPLY_MESSAGE, INSTALL_COMMAND, SYNC_MESSAGE, lapisChatMessage } from "../lib/lapisChat";
+import { APPLY_MESSAGE, DAILY_BACKUP_COMMAND, INSTALL_COMMAND, SYNC_MESSAGE, lapisChatMessage } from "../lib/lapisChat";
 import { SyncSchedule } from "../components/SyncSchedule";
 
 type Where = "site" | "lapis-chat" | "site-then-lapis" | "mac";
@@ -155,10 +155,10 @@ export function Guide() {
         </Step>
 
         <Step n={3} title="Install the sync scripts" where="lapis-chat" done={connected}>
-          <p>This downloads the seven sync files from this website onto the Lapis.</p>
+          <p>This downloads the eight sync files from this website onto the Lapis.</p>
           <LapisCommand cmd={install} />
           <Expect>
-            the Lapis lists seven files: <code>backup.py device_prompt.md lapis_common.py push.py restore.py sync_prompt.md tasks.py</code>.
+            the Lapis lists eight files: <code>backup.py checkin.py device_prompt.md lapis_common.py push.py restore.py sync_prompt.md tasks.py</code>.
           </Expect>
         </Step>
 
@@ -258,6 +258,23 @@ export function Guide() {
             your workspaces on <Link to="/files">Files</Link>. Click the download icon on one file to check it opens.
           </Expect>
         </Step>
+
+        <section className="panel" aria-labelledby="daily-backup">
+          <h2 id="daily-backup">Optional nightly file and settings backup</h2>
+          <p>
+            Steps 9 and 11 run once. This timer repeats them every night around 3:30 AM, or when Lapis next wakes if it was
+            off. It sends the same folders you previewed in step 10, including new workspaces. Only new and changed files
+            upload. It opens no chat and uses no AI.
+          </p>
+          <LapisCommand cmd={DAILY_BACKUP_COMMAND} />
+          <Expect>
+            <code>started</code>, then a files run in <Link to="/sync-log">Sync log</Link> within a few minutes.
+          </Expect>
+          <p>
+            Turn it on or off, or change how often it runs, in <Link to="/settings#device">Settings</Link>. To remove the
+            timer itself, run <code>systemctl --user disable --now lapis-backup.timer</code> on Lapis.
+          </p>
+        </section>
 
         <h2 className="phase">Part 4. Optional: keep a copy off Convex too</h2>
 

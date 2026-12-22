@@ -1,0 +1,10 @@
+[Unit]
+Description=Back up Lapis files and settings once a day
+
+[Timer]
+OnCalendar=*-*-* 03:30
+RandomizedDelaySec=15min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

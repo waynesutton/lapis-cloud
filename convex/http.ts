@@ -6,6 +6,7 @@ import { env, httpAction, type ActionCtx } from "./_generated/server";
 import { components, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { sha256Hex } from "./lib/crypto";
+import { redactSecrets } from "./lib/redact";
 import { mcp } from "./mcp";
 
 const MAX_JSON_BYTES = 2 * 1024 * 1024;
@@ -105,7 +106,12 @@ function deviceRoute(handler: (ctx: ActionCtx, req: Request, device: Device) => 
       return await handler(ctx, req, device);
     } catch (e) {
       if (e instanceof HttpError && e.status >= 422) {
-        await ctx.runMutation(internal.ingest.reportError, { deviceId: device.deviceId, error: e.message });
+        const path = new URL(req.url).pathname;
+        await ctx.runMutation(internal.ingest.reportError, {
+          deviceId: device.deviceId,
+          error: e.message,
+          kind: path.includes("/sync/files/") ? "files" : path.endsWith("/sync/snapshots") ? "settings" : "chats",
+        });
       }
       throw e;
     }
@@ -168,6 +174,14 @@ device({
 });
 
 device({
+  path: "/sync/backup/due",
+  method: "POST",
+  handler: deviceRoute(async (ctx, _req, device) =>
+    json({ ok: true, ...(await ctx.runMutation(internal.devices.fileBackupDue, { deviceId: device.deviceId })) }),
+  ),
+});
+
+device({
   path: "/sync/state",
   method: "GET",
   handler: deviceRoute(async (ctx, _req, device) => {
@@ -193,7 +207,7 @@ device({
       need(s && str(s.id) && num(s.created_at) && num(s.updated_at), "each session needs id, created_at, updated_at");
       return {
         id: s.id,
-        title: str(s.title) ? s.title.slice(0, 500) : null,
+        title: str(s.title) ? redactSecrets(s.title).slice(0, 500) : null,
         cwd: str(s.cwd) ? s.cwd.slice(0, 1024) : null,
         workspace: str(s.workspace) ? s.workspace.slice(0, 256) : null,
         archived: !!s.archived,
@@ -206,8 +220,8 @@ device({
       need(m && str(m.session_id) && num(m.seq) && str(m.role) && str(m.text) && num(m.created_at),
         "each message needs session_id, seq, role, text, created_at");
       // Hash text+role so a later edit replaces the row and a resend is a no-op.
-      // Strip NULs, and scrub any device token pasted into a chat so it never lands in the backup.
-      const text = m.text.replace(/\0/g, "").replace(/lps_[A-Za-z0-9_-]{20,}/g, "[REDACTED]");
+      // Strip NULs, and scrub keys and tokens pasted into a chat so they never land in the backup.
+      const text = redactSecrets(m.text.replace(/\0/g, ""));
       cleanMessages.push({
         id: m.id == null ? null : String(m.id),
         session_id: m.session_id,
@@ -355,8 +369,8 @@ device({
       return {
         id: r.id.slice(0, 64),
         ok: r.ok,
-        // Never store a device token, even if the agent echoed one.
-        reply: r.reply.replace(/\0/g, "").replace(/lps_[A-Za-z0-9_-]{20,}/g, "[REDACTED]").slice(0, 60_000),
+        // Never store a key or token, even if the agent echoed one.
+        reply: redactSecrets(r.reply.replace(/\0/g, "")).slice(0, 60_000),
       };
     });
     return json({ ok: true, ...(await ctx.runMutation(internal.prompts.recordResults, { deviceId: device.deviceId, results })) });

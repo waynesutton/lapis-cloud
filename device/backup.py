@@ -378,7 +378,7 @@ def load_tasks(path):
     return tasks
 
 
-def do_settings(client):
+def do_settings(client, snapshots_only=False):
     snaps, notes = collect_snapshots()
     for n in notes:
         print("skip: %s" % scrub(n))
@@ -395,6 +395,8 @@ def do_settings(client):
         except ApiError as e:
             print("FAIL snapshot %s: %s" % (s["kind"], e), file=sys.stderr)
             failures += 1
+    if snapshots_only:
+        return 1 if failures else 0
 
     conn = detect_connectors([])
     conn.update(load_agent_connectors(sync_home() / "snapshots" / "connectors.json"))
@@ -561,8 +563,9 @@ def scan(roots, cap, max_files):
     return included, skipped
 
 
-def write_manifest(included, skipped, roots, cap, mode):
-    ts = time.strftime("%Y%m%d-%H%M%S")
+def write_manifest(included, skipped, roots, cap, mode, daily=False):
+    # The nightly run reuses one file so manifests do not pile up on the device.
+    ts = "daily" if daily else time.strftime("%Y%m%d-%H%M%S")
     out = sync_home() / "exports" / ("manifest-%s.json" % ts)
     manifest = {
         "createdAt": int(time.time() * 1000),
@@ -611,7 +614,7 @@ def own_manifest(client):
         cursor = page["continueCursor"]
 
 
-def do_files_upload(client, included, skipped, cap):
+def do_files_upload(client, included, skipped, cap, quiet=False):
     run = client.post("/sync/runs/start", {"kind": "files"})
     run_id = run["runId"]
     errors = []
@@ -677,7 +680,8 @@ def do_files_upload(client, included, skipped, cap):
             pending.append(dict(f, sha256=sha, size=len(data), storageId=storage_id,
                                 capturedAt=int(time.time() * 1000)))
             uploaded_bytes += len(data)
-            print("uploaded %s (%s)" % (f["path"], human_bytes(len(data))))
+            if not quiet:
+                print("uploaded %s (%s)" % (f["path"], human_bytes(len(data))))
             if len(pending) >= COMMIT_CHUNK:
                 flush()
         flush()
@@ -708,6 +712,8 @@ def main():
     ap.add_argument("--files", action="store_true", help="back up workspace files")
     ap.add_argument("--dry-run", action="store_true", help="with --files: print and save the manifest only")
     ap.add_argument("--yes", action="store_true", help="with --files: upload")
+    ap.add_argument("--auto", action="store_true",
+                    help="daily timer run: settings snapshots, then new and changed files. Prints totals only")
     ap.add_argument("--state", action="store_true", help="print server counts for this device")
     ap.add_argument("--root", action="append", help="root folder to back up (repeatable)")
     ap.add_argument("--max-file-mb", type=float, default=10.0, help="skip files larger than this (default 10)")
@@ -715,6 +721,21 @@ def main():
     ap.add_argument("--quiet", action="store_true", help="with --files: print totals only, not every file")
     args = ap.parse_args()
 
+    if args.auto:
+        if args.dry_run:
+            ap.error("use --files --dry-run to preview; --auto uploads")
+        # The website holds the on/off switch and how often to run.
+        try:
+            plan = Client().post("/sync/backup/due", {})
+        except ApiError as e:
+            if e.status != 404:  # An older server has no switch: run every night.
+                print("error: %s" % e, file=sys.stderr)
+                return 1
+            plan = {"due": True}
+        if not plan.get("due"):
+            print("nightly backup is off" if plan.get("off") else "not due yet")
+            return 0
+        args.settings = args.files = args.yes = args.quiet = True
     if not (args.settings or args.files or args.state):
         ap.print_help()
         return 2
@@ -734,7 +755,9 @@ def main():
             rc = 1
     if args.settings:
         try:
-            rc |= do_settings(Client())
+            # The nightly chat job owns tasks and connectors. A timer has only the saved
+            # copies, and sending those could put back an older list.
+            rc |= do_settings(Client(), snapshots_only=args.auto)
         except ApiError as e:
             print("error: %s" % e, file=sys.stderr)
             rc = 1
@@ -747,12 +770,12 @@ def main():
         included, skipped = scan(roots, cap, args.max_files)
         mode = "dry-run" if args.dry_run else "upload"
         print_manifest(included, skipped, verbose=not args.quiet)
-        path, _ = write_manifest(included, skipped, roots, cap, mode)
+        path, _ = write_manifest(included, skipped, roots, cap, mode, daily=args.auto)
         print("manifest written to %s" % path)
         if args.dry_run:
             return rc
         try:
-            rc |= do_files_upload(Client(), included, skipped, cap)
+            rc |= do_files_upload(Client(), included, skipped, cap, quiet=args.quiet)
         except ApiError as e:
             print("error: %s" % e, file=sys.stderr)
             rc = 1

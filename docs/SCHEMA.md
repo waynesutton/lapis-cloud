@@ -6,7 +6,7 @@ Source of truth: `convex/schema.ts`.
 | --- | --- | --- |
 | `users` | optional `googleEmail` for Google-only users. Existing password accounts keep their username. | `by_google_email` |
 | `signupTickets` | `email` | `by_email`. Exists only inside a sign-up transaction. |
-| `devices` | `name`, `slug`, `tokenHash`, `tokenPrefix`, `lastSeenAt`, `lastSyncAt`, optional `storage` (byte counts and report time), optional `refreshRequestedAt`, `cursor`, `status`, `revokedAt`, `syncEvery` (30m, 1h, 1d, 3d, 1w or off; unset means 30m) | `by_slug`, `by_tokenHash` |
+| `devices` | `name`, `slug`, `tokenHash`, `tokenPrefix`, `lastSeenAt`, `lastSyncAt`, optional `storage` (byte counts and report time), optional `refreshRequestedAt`, `cursor`, `status`, `revokedAt`, `syncEvery` (30m, 1h, 1d, 3d, 1w or off; unset means 30m), `filesOff`, `filesEvery` (1d, 3d or 1w; unset means 1d), `filesCheckedAt` | `by_slug`, `by_tokenHash` |
 | `ingestBatches` | `deviceId`, `endpoint`, `batchId`, `result` | `by_device_batch` |
 | `runs` | `deviceId`, `kind`, `status`, counts, `skipped[]` (max 500 kept), `error` | `by_started`, `by_kind_started`, `by_device_started` |
 | `sessions` | `deviceId`, `externalId`, `title`, `cwd`, `workspace`, `archived`, `messageCount`, `lastMessageAt` | `by_device_external`, `by_updated`, `by_archived_updated`, `by_device_updated`, `by_device_archived_updated`, search `search_title` |

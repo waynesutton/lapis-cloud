@@ -19,6 +19,11 @@ export function syncOption(value: SyncEvery | undefined) {
   return SYNC_OPTIONS.find((o) => o.value === (value ?? DEFAULT_SYNC_EVERY))!;
 }
 
+/** True when files or settings were backed up before but not lately. Null lateDays means backups are off. */
+export function isOld(ts: number | null, now: number, lateDays: number | null) {
+  return ts !== null && lateDays !== null && now - ts > lateDays * DAY;
+}
+
 /** True when a device hasn't synced within the reminder window (default 5 days). */
 export function isLate(
   every: SyncEvery | undefined,
