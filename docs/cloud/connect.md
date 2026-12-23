@@ -1,6 +1,6 @@
 # Connect your Lapis
 
-Back up your first chat, then check what reached the cloud. You’ll need access to a Lapis Cloud deployment and a paired Lapis One.
+Back up your first chat, then check what reached the cloud. You’ll need access to a Lapis Sync deployment and a paired Lapis One.
 
 ## Get the device ready
 

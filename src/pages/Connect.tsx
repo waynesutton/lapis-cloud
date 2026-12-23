@@ -15,7 +15,7 @@ export function Connect({ email }: { email: string }) {
       <div className="auth-card stack">
         <div className="brand" style={{ padding: 0 }}>
           <img className="logo" src="/favicon.svg" alt="" />
-          <div className="brand-name">Lapis Cloud</div>
+          <div className="brand-name">Lapis Sync</div>
         </div>
         {framed ? (
           <p>Open this page directly to review the request.</p>

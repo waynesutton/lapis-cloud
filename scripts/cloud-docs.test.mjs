@@ -81,8 +81,8 @@ test("Device icon downloads match the shared standalone page", () => {
 });
 
 test("The hosting guide links directly to the current GitHub template", () => {
-  assert.ok(read("hosting.md").includes("(https://github.com/waynesutton/lapis-cloud)"));
+  assert.ok(read("hosting.md").includes("(https://github.com/waynesutton/lapis-sync)"));
   for (const page of pages) {
-    assert.doesNotMatch(read(page), /github\.com\/waynesutton\/lapis-sync/i, page);
+    assert.doesNotMatch(read(page), /github\.com\/waynesutton\/lapis-cloud/i, page);
   }
 });

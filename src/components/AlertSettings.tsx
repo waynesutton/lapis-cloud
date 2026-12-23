@@ -217,7 +217,7 @@ export function AlertSettings({ defaultEmail }: { defaultEmail?: string }) {
               </Note>
               <CodeBlock code={'npx convex env set RESEND_API_KEY "<your Resend API key>"'} />
               <Note>Add <code>--prod</code> for production. Optional, once you verify a domain in Resend:</Note>
-              <CodeBlock code={'npx convex env set RESEND_FROM "Lapis Cloud <alerts@yourdomain.com>"'} />
+              <CodeBlock code={'npx convex env set RESEND_FROM "Lapis Sync <alerts@yourdomain.com>"'} />
             </div>
           )}
 

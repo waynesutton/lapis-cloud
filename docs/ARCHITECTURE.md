@@ -33,6 +33,7 @@ How data moves from a Lapis One into Convex and back.
 | POST | `/api/sync/files/check` | `{sha256s[]}` returns the ones already stored |
 | POST | `/api/sync/files/upload-url` | `{size}` returns a one-time Convex storage upload URL |
 | POST | `/api/sync/files/commit` | `{batchId, runId?, files: [{path, name, mime, size, sha256, storageId, kind, workspace, capturedAt}]}` |
+| GET | `/api/sync/files/deleted` | `?cursor=` paths the owner deleted from the backup |
 | GET | `/api/sync/restore/files` | `?device=<slug>&cursor=&limit=` paged manifest |
 | GET | `/api/sync/restore/file` | `?id=<fileId>` raw bytes |
 | GET | `/api/sync/restore/snapshots` | `?device=<slug>` latest snapshot per kind and tasks |
@@ -44,6 +45,7 @@ All `/api/sync/*` routes need `Authorization: Bearer <device token>`. Errors are
 
 - Every write carries a `batchId`. `push.py` derives it from a hash of the batch content, so a retry sends the same id. The server records `(device, endpoint, batchId)` in `ingestBatches` and returns the stored result on a repeat with `duplicate: true`.
 - Sessions upsert on `(device, externalId)`. Messages upsert on `(session, seq)` and carry a hash of role and text, so a resend with a new batch id is a no-op and an edited message replaces the old row.
+- Deleted files and chats stay in the `deletions` table. Uploads check it in the same transaction that writes, so older device scripts can't bring them back.
 - Files upsert on `(device, path)`. Same SHA-256 means the new blob is deleted and nothing changes. `files/check` lets the device skip uploads it already made.
 - Snapshots are stored only when their hash changes. The last 20 per kind are kept.
 

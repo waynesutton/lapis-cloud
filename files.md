@@ -1,8 +1,8 @@
-# Lapis Cloud files
+# Lapis Sync files
 
 ## App icon and downloads
 
-- `index.html` sets crawler rules and share metadata for `public/lapis-cloud-og.png`.
+- `index.html` sets crawler rules and share metadata for `public/lapis-sync-og.png`.
 - `public/favicon.ico` and `public/apple-touch-icon.png` support browser tabs and home screens.
 - `docs/cloud/device-icons.md` supplies previews and downloads to `src/pages/DocArticle.tsx`. The shared page at `public/icons.html` still offers four PNG and SVG pairs and their ZIP in `public/icons/`.
 
@@ -39,6 +39,12 @@
 - `src/components/Tooltip.tsx` is the one tooltip for the app. Put `data-tip` on an element, or use `InfoTip` beside a word.
 - `scripts/files.test.mjs` covers file types, folder names, the restore message and the zip format.
 
+## Deleting from the backup
+
+- `convex/deletions.ts` deletes one file or chat and remembers it in the `deletions` table. `convex/ingest.ts` checks that table on every upload.
+- `device/backup.py` asks for deleted paths first, so it doesn't upload files the server would turn away.
+- `src/components/DeletedItems.tsx` is the list in Settings. The buttons are in `src/pages/Files.tsx`, `FilePreview.tsx` and `ChatDetail.tsx`.
+
 ## AI agent access (MCP)
 
 - `convex/mcp.ts` defines the six read-only tools, their permissions, and the approval, connection and token functions. `convex/mcpTools.ts` holds the internal queries behind them and rechecks the allowlist.
@@ -49,7 +55,7 @@
 ## Public landing page
 
 - `src/App.tsx` routes signed-out visits to `/` to the landing page. Signed-in owners still see the overview.
-- `src/pages/Landing.tsx` links to login, Cloud docs and the UI gallery. Forks can add an external resource.
+- `src/pages/Landing.tsx` links to login, the docs and the UI gallery. Forks can add an external resource.
 - `src/lib/siteConfig.ts` reads the optional `VITE_GALLERY_URL` and `VITE_LOGIN_NOTE`. `vite.config.ts` adds absolute share URLs when `VITE_PUBLIC_SITE_URL` is set.
 - `src/pages/landing.css` positions the text around the device on desktop and above and below it on phones.
 - `public/landing/` contains two generated Lapis One images, the VT323 font and its SIL Open Font License.

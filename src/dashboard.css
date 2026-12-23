@@ -414,7 +414,6 @@ body:has(.drawer[open]) { overflow: hidden; }
 .files-table .col-size { width: 92px; }
 .files-table .col-count { width: 84px; }
 .files-table .col-saved { width: 128px; }
-.files-table .col-action { width: 56px; }
 .files-table .col-actions { width: 96px; }
 .shell .files-table :is(td,th) { white-space: nowrap; }
 .shell .files-table td { padding-block: 8px; }
@@ -489,4 +488,11 @@ tr:hover .file-tile { background: var(--hover); }
   .zip-status { flex-wrap: wrap; }
   .preview-body { max-height: 52dvh; padding: 12px; }
 }
+.shell .confirm-words p { margin: 0; }
+.shell .confirm-words p + p { margin-top: 12px; }
+#deleted { scroll-margin-top: 80px; }
+.deleted-list { list-style: none; margin: 16px 0; padding: 0; }
+.deleted-list li { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 8px 0; }
+.deleted-list .btn { flex: none; }
+.deleted-name { display: grid; min-width: 0; overflow-wrap: anywhere; }
 .chat-files { margin-left: 12px; white-space: nowrap; }

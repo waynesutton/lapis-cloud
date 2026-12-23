@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useConvex } from "convex/react";
-import { ChevronLeft, ChevronRight, Download } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download, Trash2 } from "lucide-react";
 import type { Doc } from "../../convex/_generated/dataModel";
 import { fetchFile, fileInfo, mediaUrl, previewAs, releaseUrl, saveBlob, type PreviewAs } from "../lib/files";
 import { formatBytes, formatDateTime } from "../lib/format";
@@ -70,12 +70,14 @@ export function FilePreview({
   file,
   folder,
   onClose,
+  onDelete,
   onPrevious,
   onNext,
 }: {
   file: FileRow;
   folder: string;
   onClose: () => void;
+  onDelete: () => void;
   onPrevious?: () => void;
   onNext?: () => void;
 }) {
@@ -149,6 +151,9 @@ export function FilePreview({
             </button>
           </span>
           {loaded?.text !== undefined && <CopyButton text={loaded.text} />}
+          <button className="btn danger" onClick={onDelete}>
+            <Trash2 size={16} aria-hidden="true" /> Delete…
+          </button>
           <button className="btn" onClick={onClose}>
             Close
           </button>

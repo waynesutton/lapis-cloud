@@ -1,10 +1,11 @@
-import { useEffect } from "react";
-import { Link, useLocation, useParams } from "react-router-dom";
-import { usePaginatedQuery, useQuery } from "convex/react";
-import { ArrowLeft } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import { useMutation, usePaginatedQuery, useQuery } from "convex/react";
+import type { FunctionReturnType } from "convex/server";
+import { ArrowLeft, Trash2 } from "lucide-react";
 import type { Id } from "../../convex/_generated/dataModel";
 import { api } from "../../convex/_generated/api";
-import { CopyButton, Empty, PageHead, Pill, Skeleton, Time } from "../components/ui";
+import { ConfirmDialog, CopyButton, Empty, PageHead, Pill, Skeleton, Time } from "../components/ui";
 import { QueryBoundary } from "../components/QueryBoundary";
 import { InfoTip } from "../components/Tooltip";
 import { formatDateTime } from "../lib/format";
@@ -22,7 +23,13 @@ export function ChatDetail() {
 function ChatDetailInner({ id }: { id: string }) {
   const now = useNow();
   const location = useLocation();
-  const session = useQuery(api.chats.get, { sessionId: id });
+  const navigate = useNavigate();
+  const deleteChat = useMutation(api.deletions.deleteChat);
+  const [asking, setAsking] = useState(false);
+  // Held while deleting. The live query would report "Chat not found" the moment the delete lands.
+  const [held, setHeld] = useState<FunctionReturnType<typeof api.chats.get> | null>(null);
+  const live = useQuery(api.chats.get, held ? "skip" : { sessionId: id });
+  const session = held ?? live;
   const { results, status, loadMore } = usePaginatedQuery(
     api.chats.messages,
     session ? { sessionId: session._id as Id<"sessions"> } : "skip",
@@ -56,6 +63,9 @@ function ChatDetailInner({ id }: { id: string }) {
           <>
             {session.archived && <Pill>ARCHIVED</Pill>}
             <CopyButton text={results.map((m) => `${m.role === "user" ? "YOU" : "ASSISTANT"}:\n${m.text}`).join("\n\n")} label="Copy loaded transcript" />
+            <button className="btn sm danger" onClick={() => setAsking(true)}>
+              <Trash2 size={14} aria-hidden="true" /> Delete…
+            </button>
           </>
         }
       />
@@ -137,6 +147,33 @@ function ChatDetailInner({ id }: { id: string }) {
         )}
         {status === "LoadingMore" && <Skeleton lines={2} />}
       </section>
+      {asking && (
+        <ConfirmDialog
+          title="Delete this chat?"
+          danger
+          confirmLabel="Delete from backup"
+          body={
+            <div className="confirm-words">
+              <p>
+                This deletes the saved copy of “{session.title || "Untitled chat"}” and{" "}
+                {session.messageCount === 1 ? "its 1 message" : `its ${session.messageCount.toLocaleString()} messages`} for good.
+              </p>
+              <p>Your Lapis keeps its own chat, and the chat’s files stay in Files. New backups leave the chat out until you allow it again in Settings.</p>
+            </div>
+          }
+          onConfirm={async () => {
+            setHeld(session);
+            try {
+              await deleteChat({ sessionId: session._id });
+            } catch (e) {
+              setHeld(null);
+              throw e;
+            }
+            navigate("/chats", { replace: true, state: { deletedChat: true } });
+          }}
+          onClose={() => setAsking(false)}
+        />
+      )}
     </>
   );
 }

@@ -189,6 +189,16 @@ export default defineSchema({
       filterFields: ["deviceId", "kind"],
     }),
 
+  // Files and chats the owner deleted from the backup. Uploads skip them.
+  deletions: defineTable({
+    deviceId: v.id("devices"),
+    kind: v.union(v.literal("file"), v.literal("chat")),
+    // A file's path, or the Lapis's own id for a chat.
+    key: v.string(),
+    chatStartedAt: v.optional(v.number()),
+    deletedAt: v.number(),
+  }).index("by_device_kind_key", ["deviceId", "kind", "key"]),
+
   deviceSnapshots: defineTable({
     deviceId: v.id("devices"),
     kind: snapshotKind,

@@ -205,6 +205,11 @@ export const remove = mutation({
       .withIndex("by_device_created", (q) => q.eq("deviceId", deviceId))
       .take(500);
     for (const p of prompts) await ctx.db.delete(p._id);
+    const deletions = await ctx.db
+      .query("deletions")
+      .withIndex("by_device_kind_key", (q) => q.eq("deviceId", deviceId))
+      .take(500);
+    for (const d of deletions) await ctx.db.delete(d._id);
     await ctx.db.delete(deviceId);
     return null;
   },

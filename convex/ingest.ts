@@ -4,6 +4,7 @@ import { v } from "convex/values";
 import { internalMutation, internalQuery, type MutationCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
 import { fileKind, provider, runKind, snapshotKind } from "./schema";
+import { isDeleted } from "./deletions";
 import { markBackupOk, recordSyncFailureAlert } from "./alerts";
 
 // Convex documents cap at 1 MiB. Measure UTF-8 bytes, not characters:
@@ -15,7 +16,7 @@ function truncateUtf8(text: string): { text: string; truncated: boolean } {
   if (bytes.length <= MAX_TEXT_BYTES) return { text, truncated: false };
   // fatal:false drops a split multi-byte character at the cut.
   const head = new TextDecoder("utf-8", { fatal: false }).decode(bytes.slice(0, MAX_TEXT_BYTES)).replace(/\uFFFD$/, "");
-  return { text: head + "\n\n[truncated by Lapis Cloud: message too large]", truncated: true };
+  return { text: head + "\n\n[truncated by Lapis Sync: message too large]", truncated: true };
 }
 const SNAPSHOT_HISTORY = 20;
 const MAX_SKIPPED_STORED = 500;
@@ -91,10 +92,19 @@ export const chats = internalMutation({
     const now = Date.now();
     const device = (await ctx.db.get(deviceId))!;
     const sessionIds = new Map<string, Id<"sessions">>();
+    // Chats the owner deleted here. The Lapis still has them and keeps sending new messages.
+    const deleted = new Map<string, boolean>();
+    const skip = async (externalId: string) => {
+      const known = deleted.get(externalId) ?? (await isDeleted(ctx, deviceId, "chat", externalId));
+      deleted.set(externalId, known);
+      return known;
+    };
     let sessionsUpserted = 0;
     let cursor = device.cursor ?? 0;
 
     for (const s of sessions) {
+      cursor = Math.max(cursor, s.updated_at);
+      if (await skip(s.id)) continue;
       const existing = await ctx.db
         .query("sessions")
         .withIndex("by_device_external", (q) =>
@@ -123,7 +133,6 @@ export const chats = internalMutation({
         sessionIds.set(s.id, id);
       }
       sessionsUpserted++;
-      cursor = Math.max(cursor, s.updated_at);
     }
 
     let inserted = 0;
@@ -133,6 +142,8 @@ export const chats = internalMutation({
     const touched = new Map<Id<"sessions">, { added: number; last: number }>();
 
     for (const m of messages) {
+      cursor = Math.max(cursor, m.created_at);
+      if (await skip(m.session_id)) continue;
       let sessionId = sessionIds.get(m.session_id);
       if (!sessionId) {
         const existing = await ctx.db
@@ -194,7 +205,6 @@ export const chats = internalMutation({
         unchanged++;
       }
       touched.set(sessionId, t);
-      cursor = Math.max(cursor, m.created_at);
     }
 
     for (const [sessionId, t] of touched) {
@@ -445,8 +455,14 @@ export const commitFiles = internalMutation({
     if (prior) return { ...prior.result, duplicate: true };
     let stored = 0;
     let unchanged = 0;
+    let deleted = 0;
     let bytes = 0;
     for (const f of files) {
+      if (await isDeleted(ctx, deviceId, "file", f.path)) {
+        await ctx.storage.delete(f.storageId);
+        deleted++;
+        continue;
+      }
       const existing = await ctx.db
         .query("files")
         .withIndex("by_device_path", (q) => q.eq("deviceId", deviceId).eq("path", f.path))
@@ -494,7 +510,7 @@ export const commitFiles = internalMutation({
         });
       }
     }
-    const result = { ok: true, accepted: { stored, unchanged, bytes } };
+    const result = { ok: true, accepted: { stored, unchanged, deleted, bytes } };
     await recordBatch(ctx, deviceId, "files", batchId, result);
     return result;
   },

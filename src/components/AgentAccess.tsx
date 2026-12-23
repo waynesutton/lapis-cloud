@@ -26,7 +26,7 @@ export function AgentAccess() {
       </p>
 
       <h3 className="agent-h">Sign in with OAuth</h3>
-      <p className="muted">Add this URL to your agent. It opens Lapis Cloud so you can approve the connection.</p>
+      <p className="muted">Add this URL to your agent. It opens Lapis Sync so you can approve the connection.</p>
       <CodeBlock code={MCP_URL} />
 
       <h3 className="agent-h">Use a token</h3>
@@ -98,7 +98,7 @@ function NewToken() {
         <p className="note" role="status">Copy this now. The token won’t be shown again.</p>
         <CodeBlock code={token} />
         <p className="muted">Or add it to Claude Code:</p>
-        <CodeBlock code={`claude mcp add --transport http lapis-cloud ${MCP_URL} --header "Authorization: Bearer ${token}"`} />
+        <CodeBlock code={`claude mcp add --transport http lapis-sync ${MCP_URL} --header "Authorization: Bearer ${token}"`} />
         <div>
           <button className="btn" onClick={() => setToken(null)}>Done</button>
         </div>

@@ -25,7 +25,7 @@ for (let i = 1; i < pages.length; i += 2)
   snapshot["/" + pages[i]] = hash(pages[i + 1]);
 const directory = [
   "# Official Pamir docs",
-  "Pamir maintains the device and hardware references linked here. Lapis Cloud is an independent backup project.",
+  "Pamir maintains the device and hardware references linked here. Lapis Sync is an independent backup project.",
   "[Pamir home](https://docs.pamir.ai/) · [Markdown index](https://docs.pamir.ai/llms.txt) · [Full reference](https://docs.pamir.ai/llms-full.txt)",
 ];
 for (const line of index.split("\n")) {

@@ -125,14 +125,18 @@ export const searchMessages = internalQuery({
       .query("messages")
       .withSearchIndex("search_text", (q) => q.search("text", term))
       .take(clamp(limit, 10, 30));
-    return await Promise.all(
-      hits.map(async (h) => ({
-        chatId: h.sessionId,
-        chatTitle: cleanTitle((await ctx.db.get(h.sessionId))?.title),
-        role: h.role,
-        sentAt: iso(h.sourceCreatedAt),
-        snippet: snippet(redactSecrets(h.text), term),
-      })),
+    const found = await Promise.all(hits.map(async (h) => ({ h, chat: await ctx.db.get(h.sessionId) })));
+    // A deleted chat's messages are cleared just after it. Don't return them in between.
+    return found.flatMap(({ h, chat }) =>
+      chat
+        ? {
+            chatId: h.sessionId,
+            chatTitle: cleanTitle(chat.title),
+            role: h.role,
+            sentAt: iso(h.sourceCreatedAt),
+            snippet: snippet(redactSecrets(h.text), term),
+          }
+        : [],
     );
   },
 });

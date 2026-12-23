@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { useConvex, usePaginatedQuery, useQuery } from "convex/react";
+import { useConvex, useMutation, usePaginatedQuery, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
-import { ArrowDown, ArrowLeft, ArrowUp, Download, FileArchive, FolderClosed, MessageSquare, RotateCcw, Settings2 } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowUp, Download, FileArchive, FolderClosed, MessageSquare, RotateCcw, Settings2, Trash2 } from "lucide-react";
 import type { Id } from "../../convex/_generated/dataModel";
 import { api } from "../../convex/_generated/api";
 import { FilePreview, FileTile, type FileRow } from "../components/FilePreview";
 import { InfoTip } from "../components/Tooltip";
-import { CopyButton, Dialog, Empty, ErrorBanner, LapisMessage, PageHead, Skeleton, StatusPill, Time } from "../components/ui";
+import { ConfirmDialog, CopyButton, Dialog, Empty, ErrorBanner, LapisMessage, PageHead, Skeleton, StatusPill, Time } from "../components/ui";
 import { NO_FOLDER, fetchFile, fileInfo, fileSlug, folderName, innerDir, saveBlob, zipFiles } from "../lib/files";
 import { formatBytes, formatNumber } from "../lib/format";
 import { restoreFolderMessage } from "../lib/lapisChat";
@@ -59,6 +59,9 @@ export function Files() {
   const [zip, setZip] = useState<Zip | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [restoring, setRestoring] = useState<Folder | null>(null);
+  const [deleting, setDeleting] = useState<FileRow | null>(null);
+  const [deletedName, setDeletedName] = useState<string | null>(null);
+  const deleteFile = useMutation(api.deletions.deleteFile);
   const zipping = useRef<AbortController | null>(null);
   useEffect(() => () => zipping.current?.abort(), []);
 
@@ -157,6 +160,17 @@ export function Files() {
               </button>
             </>
           )}
+        </div>
+      )}
+
+      {deletedName && (
+        <div className="zip-status" role="status">
+          <span>
+            Deleted {deletedName} from the backup. <Link to="/settings#deleted">See deleted items</Link>
+          </span>
+          <button className="btn sm" onClick={() => setDeletedName(null)}>
+            Dismiss
+          </button>
         </div>
       )}
 
@@ -266,6 +280,7 @@ export function Files() {
             folders={folders}
             linkTo={linkTo}
             onError={setError}
+            onDelete={setDeleting}
           />
         ) : !folders ? (
           <Skeleton lines={6} />
@@ -291,6 +306,24 @@ export function Files() {
           folder={restoring}
           slug={devices?.find((d) => d._id === restoring.deviceId)?.slug ?? ""}
           onClose={() => setRestoring(null)}
+        />
+      )}
+      {deleting && (
+        <ConfirmDialog
+          title={`Delete ${deleting.name}?`}
+          danger
+          confirmLabel="Delete from backup"
+          body={
+            <div className="confirm-words">
+              <p>This deletes the saved copy for good. If the file is no longer on your Lapis, this may be the only copy left.</p>
+              <p>Your Lapis keeps its own file. New backups leave it out until you allow it again in Settings.</p>
+            </div>
+          }
+          onConfirm={async () => {
+            await deleteFile({ fileId: deleting._id });
+            setDeletedName(deleting.name);
+          }}
+          onClose={() => setDeleting(null)}
         />
       )}
     </>
@@ -474,12 +507,14 @@ function FileList({
   folders,
   linkTo,
   onError,
+  onDelete,
 }: {
   filters: { deviceId?: Id<"devices">; workspace?: string; type?: Type; kind?: Kind };
   search: string;
   folders?: Folder[];
   linkTo: (next: Record<string, string>) => string;
   onError: (e: unknown) => void;
+  onDelete: (f: FileRow) => void;
 }) {
   const now = useNow();
   const convex = useConvex();
@@ -535,7 +570,7 @@ function FileList({
             <col className="col-type" />
             <col className="col-size" />
             <col className="col-saved" />
-            <col className="col-action" />
+            <col className="col-actions" />
           </colgroup>
           <thead>
             <tr>
@@ -549,7 +584,7 @@ function FileList({
                 </span>
               </th>
               <th>
-                <span className="sr-only">Download</span>
+                <span className="sr-only">Actions</span>
               </th>
             </tr>
           </thead>
@@ -574,6 +609,9 @@ function FileList({
                   <button className="icon-btn" onClick={() => download(f)} aria-label={`Download ${f.name}`} data-tip="Download">
                     <Download size={16} aria-hidden="true" />
                   </button>
+                  <button className="icon-btn" onClick={() => onDelete(f)} aria-label={`Delete ${f.name} from the backup`} data-tip="Delete from the backup">
+                    <Trash2 size={16} aria-hidden="true" />
+                  </button>
                 </td>
               </tr>
             ))}
@@ -596,6 +634,11 @@ function FileList({
           file={shown}
           folder={[folderOf(shown), innerDir(shown.path, shown.workspace)].filter(Boolean).join(" / ")}
           onClose={() => setOpenId(null)}
+          onDelete={() => {
+            // One dialog at a time, so Escape and Tab only act on the question.
+            setOpenId(null);
+            onDelete(shown);
+          }}
           onPrevious={open > 0 ? () => setOpenId(results[open - 1]._id) : undefined}
           onNext={open < results.length - 1 ? () => setOpenId(results[open + 1]._id) : undefined}
         />

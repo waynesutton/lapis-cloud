@@ -3,7 +3,7 @@
 // E2E_EMAIL must be in the dev deployment's ALLOWED_EMAILS. Never run against prod.
 import { ConvexHttpClient } from "convex/browser";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createHash, randomUUID } from "node:crypto";
@@ -219,6 +219,50 @@ rmSync(home, { recursive: true });
 const bigText = "中".repeat(500_000); // ~1.5 MB of UTF-8
 const big = await post("/sync/ingest", { schemaVersion: 1, batchId: `big-${slug}`, sessions: [], messages: [{ session_id: "s1", seq: 99, role: "assistant", text: bigText, created_at: now }] });
 check("oversized message truncated, not 500", big.status === 200 && big.body.accepted.inserted === 1, `${big.status}`);
+
+// 11c. Deleting from the backup. The device keeps its copy and keeps offering it, so it must stay gone.
+const lapis = mkdtempSync(join(tmpdir(), "lapis-delete-"));
+const root = join(lapis, "workspace-7");
+mkdirSync(root);
+for (const [name, body] of [["keep.txt", "keep"], ["private.txt", "private"], ["twin.txt", "private"]]) writeFileSync(join(root, name), body);
+const backup = () => spawnSync("python3", ["device/backup.py", "--files", "--yes", "--root", root], { encoding: "utf8", input: "", env: { ...process.env, LAPIS_SYNC_HOME: join(lapis, "lapis-sync"), CONVEX_HTTP_URL: API.replace("127.0.0.1", "localhost"), LAPIS_SYNC_TOKEN: dev.token } });
+const seenFiles = async () => (await paths({ workspace: "workspace-7" })).filter((p) => p.endsWith(".txt"));
+const b1 = backup();
+check("backup.py uploads a folder", b1.status === 0 && (await seenFiles()).length === 3, b1.stdout.slice(-200) + b1.stderr.slice(-300));
+const priv = (await client.query("files:list", { paginationOpts: { numItems: 50, cursor: null }, deviceId: dev.deviceId, workspace: "workspace-7" })).page.find((f) => f.name === "private.txt");
+check("signed-out visitors can't delete", await Promise.all([anon.mutation("deletions:deleteFile", { fileId: priv._id })]).then(() => false, () => true) && (await seenFiles()).length === 3);
+const privUrl = await client.query("files:downloadUrl", { fileId: priv._id });
+await client.mutation("deletions:deleteFile", { fileId: priv._id });
+await client.mutation("deletions:deleteFile", { fileId: priv._id });
+check("deleting a file removes it and its bytes, and leaves its twin", same(await seenFiles(), ["workspace-7/keep.txt", "workspace-7/twin.txt"]) && (await fetch(privUrl)).status === 404);
+writeFileSync(join(root, "private.txt"), "private, edited later");
+const b2 = backup();
+check("the next backup leaves a deleted file out, even once edited", b2.status === 0 && (await seenFiles()).length === 2 && b2.stdout.includes("uploading 0"), b2.stdout.slice(-200) + b2.stderr.slice(-300));
+const old = await addFile("workspace-7/private.txt", "text/plain", `old script ${slug}`);
+check("older device scripts can't bring it back", old.status === 200 && old.body.accepted.stored === 0 && old.body.accepted.deleted === 1 && (await seenFiles()).length === 2);
+const gone = async () => (await client.query("deletions:list", { paginationOpts: { numItems: 100, cursor: null } })).page.filter((d) => d.deviceId === dev.deviceId);
+await client.mutation("deletions:allow", { deletionId: (await gone())[0]._id });
+backup();
+check("allowing a file lets the next backup save it", (await seenFiles()).length === 3 && (await gone()).length === 0);
+rmSync(lapis, { recursive: true });
+
+// Over 4 MB of messages, so the clean-up needs more than one batch.
+for (let i = 0; i < 6; i++) await post("/sync/ingest", { schemaVersion: 1, batchId: `bulk${i}-${slug}`, sessions: [], messages: [{ session_id: "s1", seq: 200 + i, role: "user", text: bigText, created_at: now }] });
+const chat = (await client.query("chats:list", { paginationOpts: { numItems: 50, cursor: null }, deviceId: dev.deviceId })).page[0];
+await client.mutation("deletions:deleteChat", { sessionId: chat._id });
+const mineHits = async () => (await client.query("chats:searchMessages", { search: "zebra-quartz", deviceId: dev.deviceId })).length;
+const left = async () => (await fetch(`${API}/sync/restore/chats?kind=messages&device=${slug}`, { headers: auth }).then((r) => r.json())).items.length;
+check("a deleted chat leaves search at once", (await mineHits()) === 0);
+for (let i = 0; i < 40 && (await left()); i++) await new Promise((r) => setTimeout(r, 250));
+check("all of its messages are cleared", (await left()) === 0);
+const later = await post("/sync/ingest", { ...batch, batchId: `later-${slug}`, messages: [...batch.messages, { id: "m3", session_id: "s1", seq: 300, role: "user", text: "new message", created_at: now + 5000 }] });
+check("new messages don't bring the chat back", later.status === 200 && later.body.accepted.inserted === 0 && later.body.accepted.sessions === 0 && later.body.cursor >= now + 5000 && (await left()) === 0, JSON.stringify(later.body));
+check("its files stay", (await seenFiles()).length === 3);
+const [row] = await gone();
+check("the deleted list doesn't keep the chat's title", row.kind === "chat" && !JSON.stringify(row).includes("Unicode"));
+await client.mutation("deletions:allow", { deletionId: row._id });
+const back = await post("/sync/ingest", { ...batch, batchId: `back-${slug}`, messages: [{ id: "m4", session_id: "s1", seq: 301, role: "user", text: "after allowing", created_at: now + 6000 }] });
+check("allowing a chat saves its new messages", back.body.accepted.inserted === 1 && (await left()) === 1);
 
 // 12. Revoke blocks sync.
 await client.mutation("devices:revoke", { deviceId: dev.deviceId });

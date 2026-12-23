@@ -431,6 +431,16 @@ device({
   }),
 });
 
+// Paths the owner deleted from the backup. The device leaves these out.
+device({
+  path: "/sync/files/deleted",
+  method: "GET",
+  handler: deviceRoute(async (ctx, req, device) => {
+    const cursor = new URL(req.url).searchParams.get("cursor") || null;
+    return json({ ok: true, ...(await ctx.runQuery(internal.deletions.filePaths, { deviceId: device.deviceId, cursor })) });
+  }),
+});
+
 device({
   path: "/sync/files/upload-url",
   method: "POST",

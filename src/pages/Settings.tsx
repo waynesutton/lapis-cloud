@@ -3,6 +3,7 @@ import { useMutation, useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import { AgentAccess } from "../components/AgentAccess";
 import { AlertSettings } from "../components/AlertSettings";
+import { DeletedItems } from "../components/DeletedItems";
 import { DeviceSettings } from "../components/DeviceSettings";
 import { ThemeToggle } from "../components/Layout";
 import { CodeBlock, Note, PageHead } from "../components/ui";
@@ -93,6 +94,7 @@ export function Settings() {
         <DeviceSettings />
         <AlertSettings defaultEmail={me?.email} />
         <AgentAccess />
+        <DeletedItems />
         <section className="panel" aria-labelledby="acct-h">
           <div className="panel-head">
             <h2 id="acct-h">Account</h2>
@@ -152,7 +154,7 @@ export function Settings() {
           <CodeBlock code="npx convex export --path lapis-sync-backup.zip" />
           <div style={{ marginTop: 12 }}>
             <Note>
-              To delete everything, remove the Convex project in the dashboard. Convex is a backup only after you've checked the data here.
+              To delete one file or chat, use Delete on it in Files or Chats. To delete everything, remove the Convex project in the dashboard. Convex is a backup only after you've checked the data here.
             </Note>
           </div>
         </section>

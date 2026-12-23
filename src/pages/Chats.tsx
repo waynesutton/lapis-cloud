@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { usePaginatedQuery, useQuery } from "convex/react";
 import type { Id } from "../../convex/_generated/dataModel";
 import { api } from "../../convex/_generated/api";
@@ -10,6 +10,7 @@ type ArchivedFilter = "all" | "active" | "archived";
 
 export function Chats() {
   const now = useNow();
+  const deletedChat = (useLocation().state as { deletedChat?: boolean } | null)?.deletedChat;
   const [params, setParams] = useSearchParams();
   const [search, setSearch] = useState(params.get("q") ?? "");
   const q = useDebounced(search.trim(), 300);
@@ -40,6 +41,13 @@ export function Chats() {
   return (
     <>
       <PageHead eyebrow="Backup" title="Chats" sub="Visible Lapis Heap chats mirrored to Convex. Search titles and message text." />
+      {deletedChat && (
+        <div className="zip-status" role="status">
+          <span>
+            Deleted the chat from the backup. <Link to="/settings#deleted">See deleted items</Link>
+          </span>
+        </div>
+      )}
       <div className="toolbar" role="search">
         <label className="sr-only" htmlFor="chat-search">
           Search chats

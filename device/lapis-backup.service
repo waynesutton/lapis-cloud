@@ -1,5 +1,5 @@
 [Unit]
-Description=Back up new and changed Lapis files and settings to Lapis Cloud
+Description=Back up new and changed Lapis files and settings to Lapis Sync
 
 [Service]
 Type=oneshot

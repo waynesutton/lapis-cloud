@@ -1,6 +1,7 @@
 import { ConvexError, v } from "convex/values";
 import { paginationOptsValidator } from "convex/server";
 import { query } from "./_generated/server";
+import type { Doc } from "./_generated/dataModel";
 import { requireOwner } from "./lib/owner";
 
 /** Sessions newest first, or title search when `search` is set. */
@@ -56,16 +57,15 @@ export const searchMessages = query({
         return deviceId ? s.eq("deviceId", deviceId) : s;
       })
       .take(30);
-    const titles = new Map<string, string | undefined>();
+    const chats = new Map<string, Doc<"sessions"> | null>();
     for (const h of hits) {
-      if (!titles.has(h.sessionId)) {
-        titles.set(h.sessionId, (await ctx.db.get(h.sessionId))?.title);
-      }
+      if (!chats.has(h.sessionId)) chats.set(h.sessionId, await ctx.db.get(h.sessionId));
     }
-    return hits.map((h) => ({
+    // A deleted chat's messages are cleared just after it. Don't show them in between.
+    return hits.filter((h) => chats.get(h.sessionId)).map((h) => ({
       _id: h._id,
       sessionId: h.sessionId,
-      sessionTitle: titles.get(h.sessionId) ?? null,
+      sessionTitle: chats.get(h.sessionId)?.title ?? null,
       role: h.role,
       seq: h.seq,
       sourceCreatedAt: h.sourceCreatedAt,

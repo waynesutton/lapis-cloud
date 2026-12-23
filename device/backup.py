@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Back up Lapis settings snapshots and workspace files to Lapis Cloud.
+"""Back up Lapis settings snapshots and workspace files to Lapis Sync.
 
 Usage:
   python3 backup.py --settings              push redacted settings/system snapshots,
@@ -614,12 +614,33 @@ def own_manifest(client):
         cursor = page["continueCursor"]
 
 
+def deleted_paths(client):
+    """Files the owner deleted on the website. They stay out of the backup."""
+    out, cursor = set(), None
+    while True:
+        try:
+            page = client.get("/sync/files/deleted", cursor=cursor)
+        except ApiError as e:
+            if e.status == 404:  # An older server has no delete button.
+                return out
+            raise
+        out.update(page.get("paths") or [])
+        if page.get("isDone") or not page.get("continueCursor"):
+            return out
+        cursor = page["continueCursor"]
+
+
 def do_files_upload(client, included, skipped, cap, quiet=False):
     run = client.post("/sync/runs/start", {"kind": "files"})
     run_id = run["runId"]
     errors = []
     uploaded_bytes = 0
     try:
+        gone = deleted_paths(client)
+        if gone:
+            skipped.extend({"path": f["path"], "reason": "deleted from the backup on the website"}
+                           for f in included if f["path"] in gone)
+            included = [f for f in included if f["path"] not in gone]
         known = set()
         shas = sorted(set(f["sha256"] for f in included))
         for i in range(0, len(shas), CHECK_CHUNK):
@@ -707,7 +728,7 @@ def do_files_upload(client, included, skipped, cap, quiet=False):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Back up Lapis settings and workspace files to Lapis Cloud.")
+    ap = argparse.ArgumentParser(description="Back up Lapis settings and workspace files to Lapis Sync.")
     ap.add_argument("--settings", action="store_true", help="push settings/system snapshots, connectors, tasks")
     ap.add_argument("--files", action="store_true", help="back up workspace files")
     ap.add_argument("--dry-run", action="store_true", help="with --files: print and save the manifest only")

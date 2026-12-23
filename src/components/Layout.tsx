@@ -53,7 +53,7 @@ const SECTIONS = [
     links: [
       { to: "/settings", label: "Settings", icon: Settings },
       { to: "/guide", label: "Setup guide", icon: BookOpen },
-      { to: "/docs", label: "Cloud docs", icon: FileText, end: true },
+      { to: "/docs", label: "Docs", icon: FileText, end: true },
       { to: "/docs/gallery", label: "UI gallery", icon: GalleryHorizontalEnd },
       ...(GALLERY_URL ? [{ href: GALLERY_URL, label: "More resources", icon: ExternalLink }] : []),
     ],
@@ -76,9 +76,9 @@ export function ThemeToggle() {
 
 function Brand() {
   return (
-    <Link to="/" className="brand" aria-label="Lapis Cloud overview">
+    <Link to="/" className="brand" aria-label="Lapis Sync overview">
       <span className="brand-name">
-        Lapis <span>Cloud</span>
+        Lapis <span>Sync</span>
       </span>
     </Link>
   );

@@ -12,6 +12,7 @@ Source of truth: `convex/schema.ts`.
 | `sessions` | `deviceId`, `externalId`, `title`, `cwd`, `workspace`, `archived`, `messageCount`, `lastMessageAt` | `by_device_external`, `by_updated`, `by_archived_updated`, `by_device_updated`, `by_device_archived_updated`, `by_device_workspace`, search `search_title` |
 | `messages` | `deviceId`, `sessionId`, `seq`, `role`, `text`, `contentHash`, `truncated` | `by_session_seq`, `by_device_source`, search `search_text` |
 | `files` | `deviceId`, `path`, `workspace`, `kind`, `size`, `sha256`, `storageId` | `by_device_path`, `by_device_sha`, `by_device_workspace_path`, `by_captured`, `by_device_captured`, search `search_path` |
+| `deletions` | `deviceId`, `kind` (file, chat), `key`, `chatStartedAt`, `deletedAt` | `by_device_kind_key` |
 | `deviceSnapshots` | `deviceId`, `kind`, `capturedAt`, `data`, `redactedFields[]`, `sha256` | `by_device_kind_time` |
 | `connectors` | `deviceId`, `provider`, `connected`, `accountLabel`, `services[]`, `status` | `by_device_provider` |
 | `scheduledTasks` | `deviceId`, `externalId`, `name`, `schedule`, `tz`, `enabled`, `message` | `by_device_external` |

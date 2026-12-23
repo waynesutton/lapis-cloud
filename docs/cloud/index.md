@@ -1,6 +1,6 @@
-# Cloud docs
+# Lapis Sync docs
 
-Back up your Lapis One or build an app for its screen. Lapis Cloud is independent of Pamir.
+Back up your Lapis One or build an app for its screen. Lapis Sync is independent of Pamir.
 
 ## Backup
 

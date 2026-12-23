@@ -5,9 +5,9 @@ import { formatDateTime, relativeTime } from "../lib/format";
 
 export function PageHead({ eyebrow, title, sub, actions }: { eyebrow?: string; title: string; sub?: ReactNode; actions?: ReactNode }) {
   useEffect(() => {
-    document.title = `${title} | Lapis Cloud`;
+    document.title = `${title} | Lapis Sync`;
     return () => {
-      document.title = "Lapis Cloud";
+      document.title = "Lapis Sync";
     };
   }, [title]);
   return (
@@ -207,7 +207,7 @@ export function ConfirmDialog({
             Cancel
           </button>
           <button
-            className={`btn ${danger ? "primary" : "primary"}`}
+            className={`btn ${danger ? "danger" : "primary"}`}
             disabled={busy}
             onClick={async () => {
               setBusy(true);

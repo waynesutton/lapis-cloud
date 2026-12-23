@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Restore a Lapis Cloud backup onto this device.
+"""Restore a Lapis Sync backup onto this device.
 
 Usage:
   python3 restore.py --list                    counts per workspace from the server manifest
@@ -180,7 +180,7 @@ def cmd_files(client, files, target, dry_run, yes):
     return 1 if failures else 0
 
 
-README = """Lapis Cloud restore notes ({slug}, written {when})
+README = """Lapis Sync restore notes ({slug}, written {when})
 
 These files are the last settings snapshots backed up from the device.
 Secrets were redacted before upload, so nothing here contains keys or tokens.
@@ -285,7 +285,7 @@ def cmd_chats(client, device, out_dir, slug):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Restore a Lapis Cloud backup.")
+    ap = argparse.ArgumentParser(description="Restore a Lapis Sync backup.")
     ap.add_argument("--list", action="store_true", help="show counts per workspace")
     ap.add_argument("--dry-run", action="store_true", help="show target paths, write nothing")
     ap.add_argument("--files", action="store_true", help="download files into --target")

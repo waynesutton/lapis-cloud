@@ -1,8 +1,8 @@
-# Lapis Cloud
+# Lapis Sync
 
-[Lapis Cloud](https://github.com/waynesutton/lapis-cloud) is a community app by [Wayne Sutton](https://github.com/waynesutton). It isn't made by, affiliated with or supported by the official Pamir team.
+[Lapis Sync](https://github.com/waynesutton/lapis-sync) is a community app by [Wayne Sutton](https://github.com/waynesutton). It isn't made by, affiliated with or supported by the official Pamir team. Pamir's own [Lapis Cloud](https://docs.pamir.ai/) is the account and AI model balance in the Lapis app. This project has nothing to do with it.
 
-[Lapis Cloud docs](https://lapis.waynesutton.ai/docs) · [Official Pamir docs](https://docs.pamir.ai/)
+[Lapis Sync docs](https://lapis.waynesutton.ai/docs) · [Official Pamir docs](https://docs.pamir.ai/)
 
 Back up a Lapis One to your own Convex deployment: visible chats, workspace files, redacted settings, scheduler tasks and connector inventory, with a private web UI to search and restore them.
 
@@ -133,7 +133,7 @@ In-app alerts work with no setup. To also get an email when a reminder or sync f
 Without a custom domain, mail comes from `onboarding@resend.dev`, and Resend only delivers it to your own Resend account email. To send from your domain or to another address, verify the domain in Resend, then:
 
 ```bash
-npx convex env set RESEND_FROM "Lapis Cloud <alerts@yourdomain.com>"
+npx convex env set RESEND_FROM "Lapis Sync <alerts@yourdomain.com>"
 ```
 
 ## Going to production
@@ -163,7 +163,7 @@ Set backend variables with `npx convex env set NAME value` (add `--prod` for pro
 | Convex deployment | `PASSWORD_SETUP_CODE` | During registration | Private random code of at least 24 characters. Remove it after registration. |
 | Convex deployment | `ALLOW_PASSWORD_SIGNUP` | no | `true` opens password sign-up for allowlisted emails. Remove it after you sign up. |
 | Convex deployment | `RESEND_API_KEY` | no | Sends alert emails through Resend. |
-| Convex deployment | `RESEND_FROM` | no | Sender for alert emails. Default `Lapis Cloud <onboarding@resend.dev>`. |
+| Convex deployment | `RESEND_FROM` | no | Sender for alert emails. Default `Lapis Sync <onboarding@resend.dev>`. |
 | Convex deployment | `MAX_FILE_BYTES` | no | Per-file upload cap in bytes. Default 10485760 (10 MB). |
 | `.env.local` (written by `convex dev`) | `VITE_CONVEX_URL`, `VITE_CONVEX_SITE_URL` | yes | Where the UI connects. |
 | `.env.local` | `VITE_PUBLIC_SITE_URL` | no | Your site origin, for share previews and a canonical link. |
@@ -182,6 +182,7 @@ The Convex free plan includes about 0.5 GB of database storage and 1 GB of file 
 - Full export of everything in the deployment: `npx convex export --path lapis-sync-backup.zip`
 - Download a project folder, or every folder, as a zip from Files. **Restore to Lapis** on a folder copies a message that puts its missing files back.
 - Restore onto a Lapis: see the checklist in Settings in the UI and in [device/README.md](device/README.md). Lapis Heap is read-only, so chats come back as `chats-export.md` and `.json` files plus this UI, not as a re-import.
+- Delete one file or chat from the dashboard. Your Lapis keeps its own copy, and new backups leave it out until you allow it again in Settings.
 - Delete everything: delete the project in the Convex dashboard.
 
 ## Troubleshooting
@@ -196,7 +197,7 @@ The Convex free plan includes about 0.5 GB of database storage and 1 GB of file 
 - Device gets 401: the token was rotated or revoked. Rotate it on Devices and update the Lapis `.env`.
 - Device gets 413: a request was over 2 MB or a file over the cap. `push.py` splits batches; raise `MAX_FILE_BYTES` if you need bigger files.
 
-## Public Cloud docs
+## Public docs
 
 Each deployment serves its own `/docs` and [Markdown index](docs/cloud/index.md) at `/docs.md`. Every topic has a raw link, such as `/docs/buttons.md`. The gallery shows simulated 1-bit frames. The original device scheduler names and script paths stay the same.
 

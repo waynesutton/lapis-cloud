@@ -55,6 +55,7 @@ export const purgeDevice = internalMutation({
       () => ctx.db.query("scheduledTasks").withIndex("by_device_external", (q) => q.eq("deviceId", deviceId)).take(budget),
       () => ctx.db.query("taskCommands").withIndex("by_device_created", (q) => q.eq("deviceId", deviceId)).take(budget),
       () => ctx.db.query("devicePrompts").withIndex("by_device_created", (q) => q.eq("deviceId", deviceId)).take(budget),
+      () => ctx.db.query("deletions").withIndex("by_device_kind_key", (q) => q.eq("deviceId", deviceId)).take(budget),
       () => ctx.db.query("runs").withIndex("by_device_started", (q) => q.eq("deviceId", deviceId)).take(budget),
       () => ctx.db.query("ingestBatches").withIndex("by_device_batch", (q) => q.eq("deviceId", deviceId)).take(budget),
     ];

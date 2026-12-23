@@ -163,14 +163,14 @@ export default function Docs() {
     const target = document.getElementById(window.location.hash.slice(1));
     if (target) target.scrollIntoView();
     else window.scrollTo(0, 0);
-    document.title = (page?.title ?? "Page not found") + " | Lapis Cloud";
+    document.title = (page?.title ?? "Page not found") + " | Lapis Sync";
     const canonical = document.querySelector<HTMLLinkElement>(
       'link[rel="canonical"]',
     );
     const home = canonical?.href;
     if (canonical && home) canonical.href = new URL(pathname, home).href;
     return () => {
-      document.title = "Lapis Cloud";
+      document.title = "Lapis Sync";
       if (canonical && home) canonical.href = home;
     };
   }, [pathname, page]);
@@ -223,10 +223,10 @@ export default function Docs() {
       <header>
         <div>
           <Link className="doc-logo" to="/">
-            Lapis <span>Cloud</span>
+            Lapis <span>Sync</span>
           </Link>
           <Link className="doc-home" to="/docs" onClick={close}>
-            Cloud docs
+            Docs
           </Link>
           <a className="doc-official" href="https://docs.pamir.ai/">
             Official Pamir docs <ArrowUpRight size={15} />
@@ -266,7 +266,7 @@ export default function Docs() {
               {pamir.ids.map(item)}
             </nav>
           )}
-          <nav ref={nav} aria-label="Cloud docs">
+          <nav ref={nav} aria-label="Lapis Sync docs">
             {query ? (
               <>
                 <small role="status">
@@ -293,7 +293,7 @@ export default function Docs() {
           {!page ? (
             <>
               <h1>Page not found</h1>
-              <Link to="/docs">Browse Cloud docs</Link>
+              <Link to="/docs">Browse the docs</Link>
             </>
           ) : (
             <article key={slug}>

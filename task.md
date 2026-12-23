@@ -6,6 +6,10 @@
 
 ## Completed
 
+- [x] 2026-12-22 18:53 UTC Renamed the app from Lapis Cloud to Lapis Sync and moved repo links to waynesutton/lapis-sync. Not deployed.
+
+- [x] 2026-12-22 18:43 UTC Delete buttons for single saved files and chats, with a list in Settings to allow them again. Not deployed. All 38 tests, 63 device API checks and the MCP checks passed on an isolated backend.
+
 - [x] 2026-12-22 09:09 UTC Files page with project folders, thumbnails, type labels, previews, zip downloads and a restore message, plus tooltips across the dashboard. All 38 tests and 51 checks on an isolated backend passed.
 
 - [x] 2026-12-22 08:39 UTC Added a 60-second retry delay to device rate limit responses. All 33 tests passed.

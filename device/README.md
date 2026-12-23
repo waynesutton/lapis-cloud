@@ -1,6 +1,6 @@
-# Lapis Cloud device scripts
+# Lapis Sync device scripts
 
-These scripts run on a Lapis One and copy its chats, settings and workspace files to your Lapis Cloud backend. They use only the Python 3 standard library, so nothing needs to be installed.
+These scripts run on a Lapis One and copy its chats, settings and workspace files to your Lapis Sync backend. They use only the Python 3 standard library, so nothing needs to be installed.
 
 | File | What it does |
 | --- | --- |
@@ -30,7 +30,7 @@ Set `LAPIS_SYNC_HOME` to use a different folder. Workspace paths are relative to
 
 ## Install
 
-The easiest path is the Setup guide on your Lapis Cloud website (left menu, Setup guide). It has every step below with Copy buttons.
+The easiest path is the Setup guide on your Lapis Sync website (left menu, Setup guide). It has every step below with Copy buttons.
 
 You don't need a terminal on the Lapis. Each command below can go in a new Lapis app chat as a message like this, and the Lapis runs it for you:
 
@@ -45,7 +45,7 @@ Run these shell commands exactly as written, then show me the output. Don't chan
 
 The first line keeps that chat out of the backup. Leave it in.
 
-1. On your Lapis Cloud website, open Devices and add a device. A box shows a ready-made message with your token. It is shown once.
+1. On your Lapis Sync website, open Devices and add a device. A box shows a ready-made message with your token. It is shown once.
 2. Download the scripts onto the Lapis from your own site. Replace `<your-site>` with your site address, for example `https://your-deployment.convex.site`:
 
    ```sh
@@ -128,7 +128,7 @@ Only the Lapis agent can read or change its scheduled tasks and see which accoun
 
 The Send to Lapis page works the same way. `tasks.py pending` also lists prompts typed on the site. The agent does each one, writes its answer to `prompt-replies/<id>.md` (a first line starting with `FAILED:` marks a failure), and `tasks.py report` sends the answers and deletes the files.
 
-The sync prompt runs this as its step 6, so changes apply on every chat sync. To apply them now, send `Run the Lapis Cloud device check exactly as written in ~/projects/lapis-sync/scripts/device_prompt.md.` in a new chat, starting with the `[[LAPIS_SYNC_INTERNAL]]` line.
+The sync prompt runs this as its step 6, so changes apply on every chat sync. To apply them now, send `Run the Lapis Sync device check exactly as written in ~/projects/lapis-sync/scripts/device_prompt.md.` in a new chat, starting with the `[[LAPIS_SYNC_INTERNAL]]` line.
 
 ## Files backup
 

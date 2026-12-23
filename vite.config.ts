@@ -12,7 +12,7 @@ function siteUrlTags(origin: string | undefined): Plugin {
     transformIndexHtml(html) {
       if (!base) return html
       return html
-        .replace(/content="\/lapis-cloud-og\.png"/g, `content="${base}/lapis-cloud-og.png"`)
+        .replace(/content="\/lapis-sync-og\.png"/g, `content="${base}/lapis-sync-og.png"`)
         .replace(
           '<meta property="og:type"',
           `<link rel="canonical" href="${base}/" />\n    <meta property="og:url" content="${base}/" />\n    <meta property="og:type"`,

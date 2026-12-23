@@ -1,6 +1,6 @@
 # Connect your AI agents (MCP)
 
-Let Claude, ChatGPT, Cursor or another MCP client search and read your Lapis Cloud backup. Access is read-only.
+Let Claude, ChatGPT, Cursor or another MCP client search and read your Lapis Sync backup. Access is read-only.
 
 Your server is at `https://<deployment>.convex.site/mcp`. It runs inside your deployment through the [Convex MCP component](https://www.convex.dev/components/mcp).
 
@@ -13,12 +13,12 @@ Your server is at `https://<deployment>.convex.site/mcp`. It runs inside your de
 
 1. Copy the URL from **Settings → Connect your AI agents (MCP)**.
 2. Add it to your agent as a remote MCP server.
-3. Your browser opens Lapis Cloud. Sign in, check what the agent can read, and choose **Allow**.
+3. Your browser opens Lapis Sync. Sign in, check what the agent can read, and choose **Allow**.
 
 In Claude Code, add the server, then run `/mcp` to sign in:
 
 ```bash
-claude mcp add --transport http lapis-cloud https://<deployment>.convex.site/mcp
+claude mcp add --transport http lapis-sync https://<deployment>.convex.site/mcp
 ```
 
 Access tokens last an hour and refresh on their own.
@@ -32,7 +32,7 @@ Use this for a command-line agent that can't open a browser.
 3. Send it as a bearer token:
 
 ```bash
-claude mcp add --transport http lapis-cloud https://<deployment>.convex.site/mcp \
+claude mcp add --transport http lapis-sync https://<deployment>.convex.site/mcp \
   --header "Authorization: Bearer <token>"
 ```
 

@@ -134,7 +134,7 @@ export function SignIn() {
         <div className="row spread">
           <div className="brand" style={{ padding: 0 }}>
             <img className="logo" src="/favicon.svg" alt="" />
-            <div className="brand-name">Lapis Cloud</div>
+            <div className="brand-name">Lapis Sync</div>
           </div>
           <ThemeToggle />
         </div>

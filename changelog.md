@@ -4,6 +4,7 @@
 
 ### Added
 
+- Delete a single saved file or chat. Later backups leave it out, and the copy on your Lapis isn’t touched. Settings lists what you deleted, with a button to allow it again.
 - Files opens as a list of project folders, each named after the chat that made it. Open one to browse, download it as a zip, or copy a message that tells the Lapis to put it back.
 - Image thumbnails and type labels such as md, png and py. Click a file to preview images, Markdown, code, text, audio and video.
 - Download all saves the listed folders as one zip, up to 1 GB. The browser builds it.
@@ -13,9 +14,9 @@
 - Overview shows separate dates for chats, files and settings. One reminder goes out when files stop backing up.
 - Connect Claude, ChatGPT, Cursor and other MCP clients to the backup with OAuth or a token. Access is read-only. Settings lists connected agents and disconnects them.
 
-- Device icon previews and downloads in Cloud docs. The shared icons page stays available.
+- Device icon previews and downloads in the docs. The shared icons page stays available.
 
-- Searchable Cloud docs with shareable URLs, Markdown files, backup guides and 30 gallery examples with Python and Rust.
+- Searchable docs with shareable URLs, Markdown files, backup guides and 30 gallery examples with Python and Rust.
 - A Pamir directory and a check for changes in the official source pages.
 
 - Public docs on the homepage and in the dashboard. The interactive setup guide stays private.
@@ -43,11 +44,11 @@
 - A good file or settings backup no longer clears a failed chat sync.
 - Redaction no longer stalls on minified or base64 text.
 - `convex/http.ts` now serves the site root so agents can find sign-in details. Device `/api` URLs stay the same. Settings no longer shows the developer-only Convex MCP command, which moved to `docs/MCP.md`.
-- README names Lapis Cloud as a community app by Wayne Sutton and links to the Cloud docs and official Pamir docs.
+- README names Lapis Sync as a community app by Wayne Sutton and links to its docs and the official Pamir docs.
 
-- Pinned Official Pamir docs below search in the Cloud docs sidebar on desktop and mobile.
+- Pinned Official Pamir docs below search in the docs sidebar on desktop and mobile.
 
-- Renamed the app to Lapis Cloud and labeled it as an open source community project. The website and dashboard link to the local gallery. Device task names and file paths stay the same.
+- The app is called Lapis Sync everywhere, because Pamir has its own Lapis Cloud. That covers the site, share image, alert emails, docs, agent connection name and device scripts. The repo is now `waynesutton/lapis-sync`. Scheduled task names, file paths and API addresses stay the same.
 
 - `SITE_URL` is optional when Google login is off.
 - The landing page, sign-in screen and Settings use neutral copy. No personal names or domains ship in the template.

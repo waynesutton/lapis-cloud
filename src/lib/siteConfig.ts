@@ -5,7 +5,7 @@
 const configured =
   (import.meta.env.VITE_GALLERY_URL as string | undefined)?.trim() || undefined;
 
-// The original gallery has moved into Cloud docs. Keep custom links for forks.
+// The original gallery has moved into the docs. Keep custom links for forks.
 export const GALLERY_URL =
   configured?.replace(/\/?(?:[?#].*)?$/, "") ===
   "https://bear.waynesutton.ai/p/lapisui"

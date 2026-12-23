@@ -15,6 +15,7 @@ import type * as auth from "../auth.js";
 import type * as chats from "../chats.js";
 import type * as crons from "../crons.js";
 import type * as dashboard from "../dashboard.js";
+import type * as deletions from "../deletions.js";
 import type * as device from "../device.js";
 import type * as devices from "../devices.js";
 import type * as digest from "../digest.js";
@@ -49,6 +50,7 @@ declare const fullApi: ApiFromModules<{
   chats: typeof chats;
   crons: typeof crons;
   dashboard: typeof dashboard;
+  deletions: typeof deletions;
   device: typeof device;
   devices: typeof devices;
   digest: typeof digest;

@@ -4,7 +4,7 @@ Use your own Convex account to keep control of the backup. Every person on the a
 
 ## Start a deployment
 
-Fork [the project on GitHub](https://github.com/waynesutton/lapis-cloud), clone your fork and open its directory. With Node.js and npm installed, run these commands on your computer.
+Fork [the project on GitHub](https://github.com/waynesutton/lapis-sync), clone your fork and open its directory. With Node.js and npm installed, run these commands on your computer.
 
 ```sh
 npm ci
